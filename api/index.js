@@ -1,11 +1,9 @@
 import { Pool, Client } from 'pg';
-import mysql from 'mysql2/promise';
 import { randomUUID, randomBytes, scryptSync, createHmac, timingSafeEqual } from 'node:crypto';
 
 const metaPool = process.env.DATABASE_URL ? new Pool({connectionString: process.env.DATABASE_URL, max: 2, idleTimeoutMillis: 7000, connectionTimeoutMillis: 6000}) : null;
 const MAX_SQL = 18000;
-const MAX_SQLITE_B64 = 1150000; // about 860 KB raw; within Vercel function request limits
-const ENGINE_SET = new Set(['sqlite','postgres','mysql']);
+const ENGINE_SET = new Set(['postgres']);
 
 function json(res,status,body) { res.status(status).setHeader('Content-Type','application/json; charset=utf-8').end(JSON.stringify(body)); }
 function ensure(value,message,status=400) {if(!value){const e=new Error(message);e.httpStatus=status;throw e;}}
@@ -46,14 +44,10 @@ async function auth(req,teacher=false){
   ensure(rows.length===1,'Konts nav atrasts.',401);return rows[0];
 }
 function verifyEngine(engine){ensure(ENGINE_SET.has(engine),'Nepareiza DBVS izvēle.');}
-function configured(engine){return engine==='sqlite'?true:engine==='postgres'?Boolean(process.env.PG_LAB_ADMIN_URL):Boolean(process.env.MYSQL_LAB_ADMIN_URL);}
+function configured(engine){return engine==='postgres' && Boolean(process.env.PG_LAB_ADMIN_URL);}
 function roleName(uid){return 'lab_'+String(uid).replace(/-/g,'').slice(0,22);}
 function personalPwd(uid,engine){return createHmac('sha256',secret()).update(`workspace:${engine}:${uid}`).digest('hex');}
 function pgPersonalUrl(uid) {const u=new URL(process.env.PG_LAB_ADMIN_URL);u.username=roleName(uid);u.password=personalPwd(uid,'postgres');return u.toString();}
-function mysqlOptions(uid,admin=false) {
-  const u=new URL(process.env.MYSQL_LAB_ADMIN_URL);
-  return {host:u.hostname,port:Number(u.port||3306), user:admin?decodeURIComponent(u.username):roleName(uid),password:admin?decodeURIComponent(u.password):personalPwd(uid,'mysql'),database:admin?(u.pathname.slice(1)||undefined):roleName(uid),connectTimeout:6500, multipleStatements:false,ssl:process.env.MYSQL_LAB_SSL==='false'?undefined:{rejectUnauthorized:true}};
-}
 async function provisionPg(uid) {
   ensure(configured('postgres'),'PostgreSQL laboratorija nav pieslēgta.',503);
   const role=roleName(uid),pwd=personalPwd(uid,'postgres');
@@ -67,20 +61,10 @@ async function provisionPg(uid) {
     await client.query(`ALTER ROLE "${role}" SET idle_in_transaction_session_timeout TO '5000ms'`);
   } finally {await client.end();}
 }
-async function provisionMysql(uid) {
-  ensure(configured('mysql'),'MySQL laboratorija nav pieslēgta.',503);
-  const role=roleName(uid),pwd=personalPwd(uid,'mysql');
-  const conn=await mysql.createConnection(mysqlOptions(uid,true));
-  try {
-    await conn.query(`CREATE DATABASE IF NOT EXISTS \`${role}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
-    await conn.query(`CREATE USER IF NOT EXISTS '${role}'@'%' IDENTIFIED BY '${pwd}'`);
-    await conn.query(`GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, ALTER, INDEX, REFERENCES, CREATE VIEW, SHOW VIEW, TRIGGER ON \`${role}\`.* TO '${role}'@'%'`);
-  } finally {await conn.end();}
-}
 async function userWorkspace(uid,engine,create=false) {
   verifyEngine(engine);
   if(create) await db('INSERT INTO lab_workspaces(id,user_id,engine) VALUES($1,$2,$3) ON CONFLICT(user_id,engine) DO NOTHING',[randomUUID(),uid,engine]);
-  const result=await db('SELECT engine,provisioned,sqlite_data,draft_sql,updated_at FROM lab_workspaces WHERE user_id=$1 AND engine=$2',[uid,engine]);
+  const result=await db('SELECT engine,provisioned,draft_sql,updated_at FROM lab_workspaces WHERE user_id=$1 AND engine=$2',[uid,engine]);
   return result.rows[0]||null;
 }
 async function runPg(uid,query) {
@@ -93,19 +77,8 @@ async function runPg(uid,query) {
     return {command:last?.command||'',rowCount:last?.rowCount??rows.length,columns:(last?.fields||[]).map(f=>f.name),rows:rows.slice(0,150),truncated:rows.length>150,statements:Array.isArray(result)?result.length:1};
   } finally {await c.end();}
 }
-async function runMysql(uid,query) {
-  const c=await mysql.createConnection(mysqlOptions(uid,false));
-  try {
-    const [rows,fields]=await c.query({sql:query,timeout:7000});
-    if(Array.isArray(rows))return {command:'SELECT',rowCount:rows.length,columns:fields?.map(f=>f.name)||Object.keys(rows[0]||{}),rows:rows.slice(0,150),truncated:rows.length>150,statements:1};
-    return {command:'OK',rowCount:rows.affectedRows??0,columns:[],rows:[],statements:1};
-  } finally {await c.end();}
-}
 async function explorePg(uid){
   return (await runPg(uid, "SELECT table_name FROM information_schema.tables WHERE table_schema=current_schema() AND table_type='BASE TABLE' ORDER BY table_name LIMIT 100")).rows.map(row=>row.table_name);
-}
-async function exploreMysql(uid){
-  const conn=await mysql.createConnection(mysqlOptions(uid,false));try{const [rows]=await conn.query('SHOW TABLES');return rows.map(row=>Object.values(row)[0]);}finally{await conn.end();}
 }
 export default async function handler(req,res) {
   res.setHeader('Cache-Control','no-store, max-age=0');res.setHeader('X-Content-Type-Options','nosniff');
@@ -113,7 +86,7 @@ export default async function handler(req,res) {
     const origin=req.headers.origin;
     if(req.method!=='GET'&&origin) {const url=new URL(origin);const host=String(req.headers['x-forwarded-host']||req.headers.host||'');ensure(url.host===host,'Nederīgs pieprasījuma avots.',403);}
     const action=String(req.query?.action||new URL(req.url,'https://example.test').searchParams.get('action')||'health');
-    if(action==='health')return json(res,200,{ok:true,app:'SQL Lab',storage:Boolean(metaPool),postgres:configured('postgres'),mysql:configured('mysql'),sqlite:true});
+    if(action==='health')return json(res,200,{ok:true,app:'SQL Lab',storage:Boolean(metaPool),postgres:configured('postgres')});
     if(action==='pg-check'&&req.method==='GET'){
       // Tikai skolotājam: īsts tīkla savienojuma tests, nevis tikai env esamības pārbaude.
       await auth(req,true);
@@ -154,11 +127,11 @@ export default async function handler(req,res) {
     }
     if(action==='logout'&&req.method==='POST'){clearCookie(req,res);return json(res,200,{ok:true});}
     if(action==='me'&&req.method==='GET'){
-      const session=cookie(req);if(!session)return json(res,200,{role:'guest',engines:{sqlite:true,postgres:configured('postgres'),mysql:configured('mysql')}});
-      if(session.role==='teacher')return json(res,200,{role:'teacher',engines:{sqlite:true,postgres:configured('postgres'),mysql:configured('mysql')}});
+      const session=cookie(req);if(!session)return json(res,200,{role:'guest',engines:{postgres:configured('postgres')}});
+      if(session.role==='teacher')return json(res,200,{role:'teacher',engines:{postgres:configured('postgres')}});
       const u=await auth(req);await db('UPDATE lab_users SET last_seen_at=NOW() WHERE id=$1',[u.id]);
       const {rows}=await db('SELECT engine,provisioned,updated_at FROM lab_workspaces WHERE user_id=$1',[u.id]);
-      return json(res,200,{role:'student',user:u,workspaces:rows,engines:{sqlite:true,postgres:configured('postgres'),mysql:configured('mysql')}});
+      return json(res,200,{role:'student',user:u,workspaces:rows,engines:{postgres:configured('postgres')}});
     }
     if(action==='workspace'&&req.method==='GET'){
       const u=await auth(req),engine=String(req.query.engine||'');verifyEngine(engine);
@@ -171,8 +144,7 @@ export default async function handler(req,res) {
       ensure(configured(engine),'Šai DBVS vēl nav konfigurēts ārējais serveris.',503);
       const current=await userWorkspace(u.id,engine,true);
       if(!current.provisioned) {
-        if(engine==='postgres')await provisionPg(u.id);
-        if(engine==='mysql')await provisionMysql(u.id);
+        await provisionPg(u.id);
         await db('UPDATE lab_workspaces SET provisioned=true,updated_at=NOW() WHERE user_id=$1 AND engine=$2',[u.id,engine]);
       }
       return json(res,200,{ok:true,engine});
@@ -180,31 +152,19 @@ export default async function handler(req,res) {
     if(action==='save'&&req.method==='POST'){
       const u=await auth(req),b=bodyOf(req),engine=String(b.engine||'');verifyEngine(engine);
       ensure(typeof b.draftSql==='string'&&b.draftSql.length<=MAX_SQL,'SQL teksts pārāk garš.');
-      const base64=b.sqliteData;
-      if(base64!==undefined) {ensure(engine==='sqlite'&&typeof base64==='string'&&base64.length<=MAX_SQLITE_B64&&/^[a-zA-Z0-9+/=]*$/.test(base64),'SQLite datubāzes fails pārāk liels vai nederīgs.',413);}
       await userWorkspace(u.id,engine,true);
-      if(base64!==undefined) await db('UPDATE lab_workspaces SET draft_sql=$1,sqlite_data=$2,updated_at=NOW() WHERE user_id=$3 AND engine=$4',[b.draftSql,base64,u.id,engine]);
-      else await db('UPDATE lab_workspaces SET draft_sql=$1,updated_at=NOW() WHERE user_id=$2 AND engine=$3',[b.draftSql,u.id,engine]);
-      return json(res,200,{ok:true});
-    }
-    if(action==='log-sqlite'&&req.method==='POST'){
-      const u=await auth(req),b=bodyOf(req);
-      ensure(typeof b.statement==='string'&&b.statement.length<=MAX_SQL,'Nederīgs SQL pieprasījums.');
-      const {rows:limit}=await db("SELECT count(*)::int AS n FROM lab_queries WHERE user_id=$1 AND created_at>NOW()-INTERVAL '10 minutes'",[u.id]);
-      ensure(limit[0].n<150,'Sasniegts drošības limits (150 vaicājumi / 10 min).',429);
-      await db('INSERT INTO lab_queries(user_id,engine,statement_preview,success,duration_ms,error_summary) VALUES($1,$2,$3,$4,$5,$6)',[u.id,'sqlite',b.statement.slice(0,1200),Boolean(b.success),Math.max(0,Math.min(90000,Number(b.duration)||0)),String(b.error||'').slice(0,320)]);
+      await db('UPDATE lab_workspaces SET draft_sql=$1,updated_at=NOW() WHERE user_id=$2 AND engine=$3',[b.draftSql,u.id,engine]);
       return json(res,200,{ok:true});
     }
     if(action==='run'&&req.method==='POST'){
       const u=await auth(req),b=bodyOf(req),engine=String(b.engine||'');verifyEngine(engine);
-      ensure(engine!=='sqlite','SQLite SQL tiek izpildīts droši pārlūkā.');
       ensure(configured(engine),'Šai DBVS nav norādīts serveris.',503);
       const q=String(b.sql||'');ensure(q.trim().length>0&&q.length<=MAX_SQL,'Ievadi SQL vaicājumu (līdz 18 000 rakstzīmēm).');
       const ws=await userWorkspace(u.id,engine,true);ensure(ws.provisioned,'Vispirms izveido savu personīgo datubāzi.',409);
       const {rows:counts}=await db("SELECT count(*)::int AS n FROM lab_queries WHERE user_id=$1 AND created_at>NOW()-INTERVAL '10 minutes'",[u.id]);
       ensure(counts[0].n<150,'Sasniegts drošības limits (150 vaicājumi / 10 min).',429);
       const start=Date.now();let result=null,err=null;
-      try{result=engine==='postgres'?await runPg(u.id,q):await runMysql(u.id,q);}
+      try{result=await runPg(u.id,q);}
       catch(e){err=e;}
       await db('INSERT INTO lab_queries(user_id,engine,statement_preview,success,duration_ms,error_summary) VALUES($1,$2,$3,$4,$5,$6)',[u.id,engine,q.slice(0,1200),!err,Date.now()-start,String(err?.message||'').slice(0,320)]);
       if(err)fail(`SQL kļūda: ${String(err.message||'Vaicājums neizdevās.').slice(0,250)}`,422);
@@ -213,30 +173,26 @@ export default async function handler(req,res) {
     if(action==='inspect'&&req.method==='GET'){
       // Read-only per-student metadata and table preview. No admin credentials, no SQL history pollution.
       const u=await auth(req),engine=String(req.query.engine||'');verifyEngine(engine);
-      ensure(engine!=='sqlite','SQLite priekšskatījums darbojas pārlūkā.');
       ensure(configured(engine),'Šai DBVS nav pieslēgts serveris.',503);
       const ws=await userWorkspace(u.id,engine);
       ensure(ws?.provisioned,'Vispirms izveido savu personīgo datubāzi.',409);
       const table=String(req.query.table||'');
       if(table){
         ensure(table.length<=128,'Nederīgs tabulas nosaukums.');
-        const available=engine==='postgres'?await explorePg(u.id):await exploreMysql(u.id);
+        const available=await explorePg(u.id);
         ensure(available.includes(table),'Tabula neeksistē tavā darba vidē.',404);
-        const safeName=engine==='mysql'?'\`'+table.replaceAll('\`','\`\`')+'\`':'"'+table.replaceAll('"','""')+'"';
-        const result=engine==='postgres'?await runPg(u.id,'SELECT * FROM '+safeName+' LIMIT 8'):await runMysql(u.id,'SELECT * FROM '+safeName+' LIMIT 8');
+        const safeName='"'+table.replaceAll('"','""')+'"';
+        const result=await runPg(u.id,'SELECT * FROM '+safeName+' LIMIT 8');
         return json(res,200,{columns:result.columns,rows:result.rows});
       }
-      const query=engine==='postgres'
-        ?"SELECT table_name,column_name AS name,data_type AS type,is_nullable FROM information_schema.columns WHERE table_schema=current_schema() ORDER BY table_name,ordinal_position LIMIT 150"
-        :"SELECT table_name,column_name AS name,column_type AS type,is_nullable,column_key FROM information_schema.columns WHERE table_schema=DATABASE() ORDER BY table_name,ordinal_position LIMIT 150";
-      const result=engine==='postgres'?await runPg(u.id,query):await runMysql(u.id,query);
+      const query="SELECT table_name,column_name AS name,data_type AS type,is_nullable FROM information_schema.columns WHERE table_schema=current_schema() ORDER BY table_name,ordinal_position LIMIT 150";
+      const result=await runPg(u.id,query);
       return json(res,200,{schema:result.rows});
     }
     if(action==='explore'&&req.method==='GET'){
       const u=await auth(req),engine=String(req.query.engine||'');verifyEngine(engine);
-      if(engine==='sqlite')return json(res,200,{tables:[]});
       const ws=await userWorkspace(u.id,engine);ensure(ws?.provisioned,'Vispirms izveido personīgo datubāzi.',409);
-      const tables=engine==='postgres'?await explorePg(u.id):await exploreMysql(u.id);
+      const tables=await explorePg(u.id);
       return json(res,200,{tables});
     }
     if(action==='teacher'&&req.method==='GET'){
