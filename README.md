@@ -114,3 +114,52 @@ Pie MySQL un PostgreSQL iespējām joprojām nepieciešami esošie
 
 Pēc koda publicēšanas esošie skolēnu dati, darba vides un paroles paliek nemainīti.
 Priekšskatījumu automātiskai ielādei nepieciešama pieslēgta attiecīgā DBVS.
+
+
+## PostgreSQL-first mācību režīms (2026)
+
+**Visas jaunās kursa nodarbības izmanto PostgreSQL sintaksi.** Kad Vercel ir pareizi
+iestatīts `PG_LAB_ADMIN_URL`, jaunieši pēc pieslēgšanās automātiski nonāk savā
+PostgreSQL darba vidē. Viņiem vairs nav katrā nodarbībā jāizvēlas SQL dialekts.
+
+### Pieslēgšana — bez datu dzēšanas
+
+1. Saglabā rezerves kopiju no esošā Neon **kontu** projekta un, ja klasē ir SQLite
+   datubāzes, lūdz katram skolēnam tās eksportēt ar **SQLite fails**.
+2. Neon izveido **atsevišķu SQL Lab PostgreSQL laboratorijas projektu**. Nekādā
+   gadījumā neizmanto produkcijas, TicketLab vai SQL Lab metadatu datubāzi
+   skolēnu patvaļīgiem SQL vaicājumiem.
+3. Neon Console → jaunais laboratorijas projekts → **Connect** → izvēlies tiešo
+   (*direct*, ne pooled) savienojumu ar lomu, kurai ir tiesības izveidot lomas un shēmas.
+4. Vercel SQL Lab projektā pievieno:
+   `PG_LAB_ADMIN_URL=postgresql://.../neondb?sslmode=require`.
+   Saglabā pašreizējo `DATABASE_URL` un `SESSION_SECRET` **nemainītu**, citādi
+   var zaudēt esošo piekļuvi un lomu paroles.
+5. Pārpublicē Vercel ar jauno vides mainīgo (vajadzīga jaunai izvietošanas versijai).
+6. Skolotāja panelī nospied **Pārbaudīt pieslēgumu**. Tad izveido **testa skolēnu**
+   un izmanto **Izveidot manu datubāzi**. Pārbaudi `CREATE TABLE`, `INSERT`,
+   `SELECT`, tabulu koku, saglabāšanu un atkārtotu pieslēgšanos.
+
+`pg-check` pārbauda īstu PostgreSQL servera savienojumu, bet **negarantē**,
+ka administratora lomai būs `CREATE ROLE` un `CREATE SCHEMA` tiesības.
+Tāpēc **testa skolēna inicializēšana ir obligāta** pirms kursa pārslēgšanas.
+
+### Kas notiek, ja PG vēl nav pieslēgts?
+
+SQL Lab **automātiski atver SQLite**, lai nesabojātu jau iesāktas nodarbības.
+Pēc `PG_LAB_ADMIN_URL` konfigurēšanas nākamajā pieslēgšanās reizē atvērs PostgreSQL.
+Sadaļā **Iepriekšējās darba vides** paliek piekļuve SQLite un MySQL, lai
+skolēni varētu eksportēt vai turpināt iepriekšējos projektus.
+
+**Automātiska datu migrācija starp SQLite/MySQL un PostgreSQL netiek veikta.**
+Katrai DBVS ir cita sintakse, tipi un identifikatoru ģenerēšana. Ja iepriekšējā
+datubāze jāpārnes, veido atsevišķu pārbaudītu migrācijas procesu ar eksporta,
+tipu pielāgošanas un datu skaita/kontroles pārbaudēm. Nav pieļaujama klusējoša
+`DROP TABLE` vai automātiska esošo darbu pārrakstīšana.
+
+### Kā strādāt ar Code Club mācību piemēru
+
+Skolotājs izmanto PostgreSQL Code Club shēmu; katrs jaunietis izmanto savu
+TicketLab klienta situāciju, bet veido SQL, ievērojot vienu PostgreSQL dialektu.
+Esošie `pg` izpildes un `inspect` gala punkti turpina darboties ar katra
+skolēna *personīgo ierobežoto lomu*, nevis laboratorijas admin savienojumu.
