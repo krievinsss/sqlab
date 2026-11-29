@@ -114,6 +114,17 @@ export default async function handler(req,res) {
     if(req.method!=='GET'&&origin) {const url=new URL(origin);const host=String(req.headers['x-forwarded-host']||req.headers.host||'');ensure(url.host===host,'Nederīgs pieprasījuma avots.',403);}
     const action=String(req.query?.action||new URL(req.url,'https://example.test').searchParams.get('action')||'health');
     if(action==='health')return json(res,200,{ok:true,app:'SQL Lab',storage:Boolean(metaPool),postgres:configured('postgres'),mysql:configured('mysql'),sqlite:true});
+    if(action==='pg-check'&&req.method==='GET'){
+      // Tikai skolotājam: īsts tīkla savienojuma tests, nevis tikai env esamības pārbaude.
+      await auth(req,true);
+      ensure(configured('postgres'),'PG_LAB_ADMIN_URL vēl nav konfigurēts.',503);
+      const client=new Client({connectionString:process.env.PG_LAB_ADMIN_URL,connectionTimeoutMillis:6500,query_timeout:6500});
+      try{
+        await client.connect();
+        await client.query('SELECT 1');
+        return json(res,200,{ok:true,connected:true,note:'PostgreSQL laboratorijas savienojums darbojas. Lai pārbaudītu lomu izveidi, izveido testa skolēna darba vidi.'});
+      } finally {await client.end().catch(()=>{});}
+    }
     if(action==='signup'&&req.method==='POST') {
       const b=bodyOf(req);const ip=await checkThrottle(req);
       const username=String(b.username||'').trim().toLowerCase();const display=String(b.displayName||'').trim();const group=String(b.classGroup||'').trim();const pass=String(b.password||'');
