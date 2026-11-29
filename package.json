@@ -1,18 +1,18 @@
 {
   "name": "sql-lab-classroom",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "Personīgas SQL laboratorijas skolēniem: PostgreSQL, MySQL, SQLite; Vercel.",
+  "description": "PostgreSQL mācību laboratorija ar individuālām skolēnu shēmām; Vercel + Neon.",
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
-    "check": "node --check api/index.js && node --check public/app.js && node --check scripts/build.mjs"
+    "check": "node --check api/index.js && node --check public/app.js && node --check public/workbench.js && node --check scripts/build.mjs"
   },
   "dependencies": {
-    "pg": "^8.13.1",
-    "mysql2": "^3.12.0",
-    "sql.js": "^1.13.0"
+    "pg": "^8.13.1"
   },
-  "engines": {"node": ">=20"}
+  "engines": {
+    "node": ">=20"
+  }
 }

@@ -123,14 +123,7 @@ body:has(#auth:not(.hidden)){
 #student-view .result-message{color:#39836c}
 
 
-/* PostgreSQL-first classroom mode: one clear primary engine, archived legacy engines. */
-.legacy-workspaces{margin-top:16px;border-top:1px solid #e4eaf3;padding-top:12px}
-.legacy-workspaces>summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:9px 11px;color:#7386a1;font-size:11px;font-weight:750;list-style:none;border-radius:8px}
-.legacy-workspaces>summary::-webkit-details-marker{display:none}
-.legacy-workspaces>summary:hover{background:#f0f5fd;color:#35649b}
-.legacy-workspaces>summary span{font-size:17px;line-height:1}
-.legacy-engine-list{border-left:2px solid #e3eaf5;margin-left:13px;padding:4px 0 2px 7px}
-.legacy-engine-list .engine-btn{padding:10px 7px}
+/* PostgreSQL-only classroom mode */
 #student-view #course-notice{margin-top:14px;padding:12px 15px;font-size:12px;line-height:1.6}
 #student-view #course-notice strong{color:#245e9b}
 .sidebar .engine-nav>.engine-btn[data-engine="postgres"]{border:1px solid #b8d1ff;background:#ebf3ff;color:#235abc}
