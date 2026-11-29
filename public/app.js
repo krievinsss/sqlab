@@ -128,7 +128,7 @@ async function runSQL(){
       result=await api('run',{method:'POST',data:{engine,sql}});
       await saveWorkspace({quiet:true});
     }
-    setResults(result);await refreshTables();
+    setResults(result);await refreshTables();window.SQLLabRuntime?.onExecuted?.();
     const h={statement_preview:sql.slice(0,1200),success:true,created_at:new Date().toISOString()};state.history.unshift(h);state.history=state.history.slice(0,12);renderHistory();
   }catch(e){
     const ms=Math.round(performance.now()-start);
@@ -181,4 +181,5 @@ $('sqlite-download').addEventListener('click',()=>{if(state.sqliteDb)downloadFil
 $('logout').addEventListener('click',logout);
 $('teacher-refresh').addEventListener('click',()=>loadTeacher().catch(e=>toast(e.message,true)));
 window.addEventListener('beforeunload',e=>{if(state.dirty){e.preventDefault();e.returnValue='';}});
+window.SQLLabRuntime={state,refreshTables,api,runSQL,editChanged};
 boot();
