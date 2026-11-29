@@ -199,6 +199,28 @@ export default async function handler(req,res) {
       if(err)fail(`SQL kļūda: ${String(err.message||'Vaicājums neizdevās.').slice(0,250)}`,422);
       return json(res,200,{ok:true,...result,elapsedMs:Date.now()-start});
     }
+    if(action==='inspect'&&req.method==='GET'){
+      // Read-only per-student metadata and table preview. No admin credentials, no SQL history pollution.
+      const u=await auth(req),engine=String(req.query.engine||'');verifyEngine(engine);
+      ensure(engine!=='sqlite','SQLite priekšskatījums darbojas pārlūkā.');
+      ensure(configured(engine),'Šai DBVS nav pieslēgts serveris.',503);
+      const ws=await userWorkspace(u.id,engine);
+      ensure(ws?.provisioned,'Vispirms izveido savu personīgo datubāzi.',409);
+      const table=String(req.query.table||'');
+      if(table){
+        ensure(table.length<=128,'Nederīgs tabulas nosaukums.');
+        const available=engine==='postgres'?await explorePg(u.id):await exploreMysql(u.id);
+        ensure(available.includes(table),'Tabula neeksistē tavā darba vidē.',404);
+        const safeName=engine==='mysql'?'\`'+table.replaceAll('\`','\`\`')+'\`':'"'+table.replaceAll('"','""')+'"';
+        const result=engine==='postgres'?await runPg(u.id,'SELECT * FROM '+safeName+' LIMIT 8'):await runMysql(u.id,'SELECT * FROM '+safeName+' LIMIT 8');
+        return json(res,200,{columns:result.columns,rows:result.rows});
+      }
+      const query=engine==='postgres'
+        ?"SELECT table_name,column_name AS name,data_type AS type,is_nullable FROM information_schema.columns WHERE table_schema=current_schema() ORDER BY table_name,ordinal_position LIMIT 150"
+        :"SELECT table_name,column_name AS name,column_type AS type,is_nullable,column_key FROM information_schema.columns WHERE table_schema=DATABASE() ORDER BY table_name,ordinal_position LIMIT 150";
+      const result=engine==='postgres'?await runPg(u.id,query):await runMysql(u.id,query);
+      return json(res,200,{schema:result.rows});
+    }
     if(action==='explore'&&req.method==='GET'){
       const u=await auth(req),engine=String(req.query.engine||'');verifyEngine(engine);
       if(engine==='sqlite')return json(res,200,{tables:[]});
