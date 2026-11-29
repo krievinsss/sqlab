@@ -1,5 +1,5 @@
 -- Palaid Neon SQL Editor precīzi tajā datubāzē, kas norādīta DATABASE_URL.
--- Šeit tiek glabāti konti, laboratoriju metadati un aktivitātes, nevis skolēnu PG/MySQL tabulas.
+-- Šeit tiek glabāti konti, laboratoriju metadati un aktivitātes, nevis skolēnu PostgreSQL laboratorijas tabulas.
 CREATE TABLE IF NOT EXISTS lab_users (
     id UUID PRIMARY KEY,
     username VARCHAR(40) NOT NULL UNIQUE,
@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS lab_users (
 CREATE TABLE IF NOT EXISTS lab_workspaces (
     id UUID PRIMARY KEY,
     user_id UUID NOT NULL REFERENCES lab_users(id) ON DELETE CASCADE,
+    -- Saglabāts vēsturiskai savietojamībai: vecie SQLite/MySQL ieraksti paliek neskarti.
+    -- SQL Lab API jauniem projektiem atļauj tikai 'postgres'.
     engine VARCHAR(16) NOT NULL CHECK (engine IN ('sqlite','postgres','mysql')),
     provisioned BOOLEAN NOT NULL DEFAULT FALSE,
     sqlite_data TEXT NOT NULL DEFAULT '',
