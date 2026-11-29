@@ -100,3 +100,24 @@ body{background:var(--bg);color:var(--text)}
  .wb-preview-content{grid-template-columns:1fr}
  #student-view .workspace-header{flex-wrap:wrap}
 }
+
+
+/* Keep the sign-in screen readable; light workbench applies after sign-in. */
+body:has(#auth:not(.hidden)){
+ --bg:#0a1020;--surface:#101a2c;--surface2:#152038;--border:#27354d;
+ --text:#e7edf9;--muted:#8b9cb6;--brand:#7d76ff;--brand2:#a8a1ff;
+ --green:#4bd6ab;--red:#fc8795;--gold:#f5bd72;
+ background:#0a1020;color:#e7edf9;
+}
+.auth-card{background:#0d1526;color:#e7edf9}
+.auth-card h2,.auth-card input{color:#e7edf9}
+.auth-intro{color:#fff}
+.auth-intro h1{color:#fff}
+#student-view .notice.warning{background:#fff8ed;border-color:#edd3a8;color:#825b26}
+#student-view .notice.info{background:#eff5ff;border-color:#c9dafd;color:#36578e}
+#student-view .workspace-toolbar .status-pill{background:#eaf8f4;border-color:#c9ebe2;color:#157765}
+#student-view .select-compact select{background:#fff;border-color:#d5e1ef;color:#263e64}
+.sidebar-tip{background:#f5f8ff;border-color:#e0e8f5}
+.sidebar-bottom{border-color:#e2e9f3}
+.topbar{background:transparent}
+#student-view .result-message{color:#39836c}
