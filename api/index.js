@@ -185,7 +185,21 @@ export default async function handler(req,res) {
         const result=await runPg(u.id,'SELECT * FROM '+safeName+' LIMIT 8');
         return json(res,200,{columns:result.columns,rows:result.rows});
       }
-      const query="SELECT table_name,column_name AS name,data_type AS type,is_nullable FROM information_schema.columns WHERE table_schema=current_schema() ORDER BY table_name,ordinal_position LIMIT 150";
+      const query=`SELECT c.table_name, c.column_name AS name, c.data_type AS type, c.is_nullable,
+        EXISTS (
+          SELECT 1 FROM pg_catalog.pg_constraint pk
+          JOIN pg_catalog.pg_class tbl ON tbl.oid=pk.conrelid
+          JOIN pg_catalog.pg_namespace ns ON ns.oid=tbl.relnamespace
+          JOIN pg_catalog.pg_attribute att ON att.attrelid=tbl.oid
+          WHERE pk.contype='p'
+            AND ns.nspname=c.table_schema
+            AND tbl.relname=c.table_name
+            AND att.attname=c.column_name
+            AND att.attnum=ANY(pk.conkey)
+        ) AS is_primary
+        FROM information_schema.columns c
+        WHERE c.table_schema=current_schema()
+        ORDER BY c.table_name,c.ordinal_position LIMIT 150`;
       const result=await runPg(u.id,query);
       return json(res,200,{schema:result.rows});
     }
@@ -198,8 +212,8 @@ export default async function handler(req,res) {
     if(action==='teacher'&&req.method==='GET'){
       await auth(req,true);
       const {rows}=await db(`SELECT u.id,u.username,u.display_name,u.class_group,u.created_at,u.last_seen_at,
-        (SELECT count(*)::int FROM lab_queries q WHERE q.user_id=u.id) AS query_count,
-        (SELECT count(*)::int FROM lab_workspaces w WHERE w.user_id=u.id) AS workspace_count
+        (SELECT count(*)::int FROM lab_queries q WHERE q.user_id=u.id AND q.engine='postgres') AS query_count,
+        (SELECT count(*)::int FROM lab_workspaces w WHERE w.user_id=u.id AND w.engine='postgres') AS workspace_count
         FROM lab_users u ORDER BY u.last_seen_at DESC NULLS LAST, u.created_at DESC LIMIT 250`);
       return json(res,200,{students:rows});
     }
