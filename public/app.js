@@ -162,12 +162,23 @@ async function logout(){try{await api('logout',{method:'POST'});}catch{}location
 function showAuth(){state.role='guest';$('shell').classList.add('hidden');$('auth').classList.remove('hidden');}
 function showShell(){ $('auth').classList.add('hidden');$('shell').classList.remove('hidden');const name=state.role==='teacher'?'Skolotājs':state.user.display_name;
   $('profile-name').textContent=name;$('profile-group').textContent=state.role==='teacher'?'Administrators':state.user.class_group||'Programmēšana';$('avatar').textContent=name.charAt(0).toUpperCase();$('top-avatar').textContent=name.charAt(0).toUpperCase();
-  if(state.role==='teacher'){$('student-view').classList.add('hidden');$('teacher-view').classList.remove('hidden');$('sidebar-info').innerHTML='<span>Skolotāja režīms</span>';$('engine-nav').classList.add('hidden');$('teacher-button').classList.add('hidden');loadTeacher().catch(e=>toast(e.message,true));}
+  if(state.role==='teacher'){$('student-view').classList.add('hidden');$('teacher-view').classList.remove('hidden');$('sidebar-info').innerHTML='<span>Skolotāja režīms</span>';$('engine-nav').classList.add('hidden');$('teacher-button').classList.add('hidden');$('teacher-pg-message').textContent=state.engines.postgres?'Pārbaudi PostgreSQL savienojumu, pirms pārslēdz visu klasi.':'Nav pieslēgts PG_LAB_ADMIN_URL. Skolēni pagaidām turpina SQLite režīmā.';loadTeacher().catch(e=>toast(e.message,true));}
   else{$('student-view').classList.remove('hidden');$('teacher-view').classList.add('hidden');$('engine-nav').classList.remove('hidden');document.querySelectorAll('.engine-status').forEach(el=>{const engine=el.id.replace('st-','');el.classList.toggle('connected',state.engines[engine]);});state.workspace=null;setEngine(defaultEngine(state.engines));}
 }
 async function boot(){
   try{const me=await api('me');state.role=me.role;state.engines=me.engines||state.engines;state.user=me.user||null;state.workspaces=me.workspaces||[];if(me.role==='guest')showAuth();else showShell();}
   catch(e){showAuth();toast('Nevar pieslēgties: '+e.message,true);}
+}
+async function checkPostgresConnection(){
+  const target=$('teacher-pg-message'),button=$('teacher-pg-check');
+  if(button)button.disabled=true;
+  target.textContent='Pārbauda PostgreSQL laboratorijas savienojumu...';
+  try{
+    const data=await api('pg-check');
+    target.textContent=data.connected?'✓ Savienojums darbojas! Tagad pārbaudi testa skolēna darba vides izveidi.':'Laboratorijas stāvokli neizdevās noteikt.';
+  }catch(error){
+    target.textContent='⚠ '+error.message+' Pārbaudi Vercel PG_LAB_ADMIN_URL.';
+  }finally{if(button)button.disabled=false;}
 }
 function teacherStat(name,value){return `<div class="stat"><strong>${value}</strong><span>${name}</span></div>`}
 async function loadTeacher(){
@@ -199,6 +210,7 @@ $('export-sql').addEventListener('click',()=>downloadFile(`sqllab-${state.engine
 $('sqlite-download').addEventListener('click',()=>{if(state.sqliteDb)downloadFile('mana-datubaze.sqlite',state.sqliteDb.export(),'application/x-sqlite3');});
 $('logout').addEventListener('click',logout);
 $('teacher-refresh').addEventListener('click',()=>loadTeacher().catch(e=>toast(e.message,true)));
+$('teacher-pg-check').addEventListener('click',checkPostgresConnection);
 window.addEventListener('beforeunload',e=>{if(state.dirty){e.preventDefault();e.returnValue='';}});
 window.SQLLabRuntime={state,refreshTables,api,runSQL,editChanged};
 boot();
