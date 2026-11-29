@@ -83,7 +83,7 @@ async function serverSchema(tables,engine){
   const result=await runtime.api('inspect',{query:{engine}});
   const map=new Map(tables.map(t=>[t,[]]));
   for(const row of result.schema||[]){
-    if(map.has(row.table_name))map.get(row.table_name).push({name:row.column_name,type:row.type,pk:row.column_key==='PRI',notnull:row.is_nullable==='NO'});
+    if(map.has(row.table_name))map.get(row.table_name).push({name:row.name,type:row.type,pk:row.column_key==='PRI',notnull:row.is_nullable==='NO'});
   }
   return map;
 }
