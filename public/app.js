@@ -181,4 +181,5 @@ $('sqlite-download').addEventListener('click',()=>{if(state.sqliteDb)downloadFil
 $('logout').addEventListener('click',logout);
 $('teacher-refresh').addEventListener('click',()=>loadTeacher().catch(e=>toast(e.message,true)));
 window.addEventListener('beforeunload',e=>{if(state.dirty){e.preventDefault();e.returnValue='';}});
+window.SQLLabRuntime={state,refreshTables,api,runSQL,editChanged};
 boot();
