@@ -70,12 +70,7 @@ async function refreshTables(){
   }catch(e){$('tables-list').innerHTML=`<div class="side-muted">${escapeHtml(e.message)}</div>`;return;}
   if(engine!==state.engine)return;
   $('tables-list').innerHTML=tables.length?tables.map(t=>`<button class="table-item" data-table="${escapeHtml(t)}"><span>▤ ${escapeHtml(t)}</span><span>↗</span></button>`).join(''):'<div class="side-muted">Tabulu vēl nav. Izveido pirmo!</div>';
-  document.querySelectorAll('.table-item').forEach(btn=>btn.addEventListener('click',()=>{
-    const t=btn.dataset.table;
-    const ident='"'+t.replaceAll('"','""')+'"';
-    $('sql-editor').value=`SELECT * FROM ${ident} LIMIT 50;`;
-    editChanged();
-  }));
+  // Tabulas klikšķis tikai atver priekšskatījumu. Dubultklikšķi apstrādā workbench.js.
 }
 function renderHistory(){
   $('history-list').innerHTML=state.history.length?state.history.map((h,i)=>`<button class="history-item" data-idx="${i}"><code>${escapeHtml(h.statement_preview)}</code><small><span class="${h.success?'good':'bad'}">${h.success?'● Izdevās':'● Kļūda'}</span> · ${new Date(h.created_at).toLocaleString('lv-LV')}</small></button>`).join(''):'<div class="side-muted">Vaicājumu vēl nav</div>';
