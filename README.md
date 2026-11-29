@@ -89,3 +89,28 @@ db/schema.sql      Izpilda Neon kontu datubāzē pirms pirmās palaišanas
 - 5.1. Optimizācija: `CREATE INDEX`, `EXPLAIN`, vaicājumu uzlabojumi.
 - 5.2. SQL testēšana: `JOIN`, `GROUP BY`, apakšvaicājumi, kļūdainu SQL labošana.
 - 6.1. Datu tipi un apmaiņa: `CAST`, CSV/JSON datu sagatavošana; web UI vēl nav pilnvērtīga CSV importa/eksporta, izņemot `.sql` un SQLite faila eksportu.
+
+
+## SQL Workbench — jaunais gaišais UI
+
+SQL Lab saglabā esošo kontu, skolotāja paneļa un darba vides arhitektūru. Skolēna
+redaktora skats tagad sastāv no trīs paneļiem:
+
+1. **Schema Explorer** (pa kreisi): skolēna tabulas, lauki, datu tipi un PK indikators;
+2. **Input / Output** (centrā): esošais SQL redaktors ar Ctrl/⌘+Enter, saglabāšanu un rezultātu tabulu;
+3. **Available Tables** (pa labi): pirmo divu tabulu automātiski ielādēts priekšskatījums
+   (līdz 8 rindām). Pārējām tabulām nospied **Apskatīt**.
+
+Jauna autentificēta `GET /api?action=inspect&engine=postgres|mysql` metode atgriež
+skolēna DB kolonnas; `&table=members` atgriež tikai tās tabulas pirmās astoņas rindas.
+Pārbaude notiek ar **skolēna personīgajām SQL tiesībām**, nevis admin kontu, un nav
+atļauts apskatīt tabulas ārpus skolēna darba vides. Datu priekšskatījumi netiek ierakstīti
+skolēna izpildīto SQL komandu vēsturē.
+
+SQLite introspekcija un priekšskatījumi darbojas pārlūkā, izmantojot jau atvērto
+`sql.js` datubāzi, tādēļ nav jaunu Vercel vides mainīgo vai DB migrāciju.
+Pie MySQL un PostgreSQL iespējām joprojām nepieciešami esošie
+`MYSQL_LAB_ADMIN_URL` un `PG_LAB_ADMIN_URL`; šis UI atjauninājums tos nekonfigurē.
+
+Pēc koda publicēšanas esošie skolēnu dati, darba vides un paroles paliek nemainīti.
+Priekšskatījumu automātiskai ielādei nepieciešama pieslēgta attiecīgā DBVS.
