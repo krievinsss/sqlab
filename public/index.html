@@ -7,7 +7,7 @@
   <title>SQL Lab — Tava datubāzu laboratorija</title>
   <meta name="description" content="PostgreSQL mācību laboratorija ar personīgām, droši nodalītām datubāzu darba vidēm." />
   <link rel="stylesheet" href="/style.css" />
-  <link rel="stylesheet" href="/workbench.css?v=3" />
+  <link rel="stylesheet" href="/workbench.css?v=4" />
 </head>
 <body>
   <div id="toast" role="status" aria-live="polite"></div>
@@ -16,8 +16,8 @@
       <div class="logo lockup"><span class="logo-mark">{ }</span><span>SQL<span class="brand-light">LAB</span><small>CLASSROOM</small></span></div>
       <span class="eyebrow">TAVA PERSONĪGĀ IZSTRĀDES VIDE</span>
       <h1>Tavs nākamais<br><em>projekts</em> sākas šeit.</h1>
-      <p>Trīs SQL dzinēji. Tava datubāze. Īsti vaicājumi. Sāc no nulles un izstrādā projektu, kuru pats vari aizstāvēt.</p>
-      <div class="auth-features"><span>◉ MySQL</span><span>◉ PostgreSQL</span><span>◉ SQLite</span></div>
+      <p>Viena PostgreSQL vide. Tava personīgā datubāze. Īsti SQL vaicājumi un projekts, kuru pats vari aizstāvēt.</p>
+      <div class="auth-features"><span>◉ PostgreSQL</span><span>◉ Personīgā datubāze</span><span>◉ Saglabāts progress</span></div>
       <div class="auth-ornament"><span>CREATE TABLE ideas (</span><span>  id INT PRIMARY KEY,</span><span>  potential TEXT NOT NULL</span><span>);</span></div>
     </div>
     <div class="auth-card">
@@ -44,14 +44,7 @@
       <div class="logo"><span class="logo-mark">{ }</span><span>SQL<span class="brand-light">LAB</span><small>CLASSROOM</small></span></div>
       <div class="sidebar-section-title">DARBA VIDE</div>
       <nav class="engine-nav" id="engine-nav" aria-label="Datubāzes darba vide">
-        <button data-engine="postgres" class="engine-btn active"><span class="engine-icon postgres-icon">P</span><span class="engine-title">PostgreSQL<small>Kursa galvenā SQL vide</small></span><span class="engine-status" id="st-postgres">●</span></button>
-        <details id="legacy-workspaces" class="legacy-workspaces">
-          <summary>Iepriekšējās darba vides <span aria-hidden="true">⌄</span></summary>
-          <div class="legacy-engine-list">
-            <button data-engine="sqlite" class="engine-btn"><span class="engine-icon sqlite-icon">S</span><span class="engine-title">SQLite<small>Iepriekšējie projekti</small></span><span class="engine-status" id="st-sqlite">●</span></button>
-            <button data-engine="mysql" class="engine-btn"><span class="engine-icon mysql-icon">M</span><span class="engine-title">MySQL<small>Iepriekšējie projekti</small></span><span class="engine-status" id="st-mysql">●</span></button>
-          </div>
-        </details>
+        <div class="engine-btn active" aria-current="page"><span class="engine-icon postgres-icon">P</span><span class="engine-title">PostgreSQL<small>Kursa galvenā SQL vide</small></span><span class="engine-status" id="st-postgres">●</span></div>
       </nav>
       <div class="sidebar-section-title second">TAVS PROJEKTS</div>
       <div class="sidebar-info" id="sidebar-info"><div class="pulse-dot"></div><span>Personīga darba vide</span></div>
@@ -61,9 +54,9 @@
     <main class="workspace">
       <div class="topbar"><div class="crumb">DARBA VIDE <span>/</span> <strong id="crumb-engine">PostgreSQL</strong></div><div class="topbar-right"><span class="saved" id="saved-status">● Gatavs</span><button id="teacher-button" class="btn tiny outline hidden">Skolotāja panelis</button><span class="top-avatar" id="top-avatar">?</span></div></div>
       <div id="student-view">
-        <header class="workspace-header"><div><span class="eyebrow">PERSONĪGĀ DATUBĀZE</span><h1><span id="engine-heading">PostgreSQL</span> <span class="h1-muted">Workspace</span></h1><p id="engine-description">Tavs SQL redaktors. Raksti, pārbaudi, saglabā un turpini mācīties.</p></div><div class="header-actions"><button class="btn outline" id="export-sql">↓ Eksportēt SQL</button><button class="btn outline" id="sqlite-download">↓ SQLite fails</button></div></header>
+        <header class="workspace-header"><div><span class="eyebrow">PERSONĪGĀ DATUBĀZE</span><h1><span id="engine-heading">PostgreSQL</span> <span class="h1-muted">Workspace</span></h1><p id="engine-description">Tavs SQL redaktors. Raksti, pārbaudi, saglabā un turpini mācīties.</p></div><div class="header-actions"><button class="btn outline" id="export-sql">↓ Eksportēt SQL</button></div></header>
         <div id="course-notice" class="notice info hidden" role="status"></div>
-        <div id="not-configured" class="notice warning hidden"><strong>Šī laboratorija vēl nav pieslēgta.</strong><p>Skolotājam jānorāda ārējās DBVS servera piekļuves dati Vercel Environment Variables.</p></div>
+        <div id="not-configured" class="notice warning hidden"><strong>Šī laboratorija vēl nav pieslēgta.</strong><p>Skolotājam Vercel Environment Variables jānorāda PostgreSQL laboratorijas <code>PG_LAB_ADMIN_URL</code>. Esošie konti paliek neskarti.</p></div>
         <div id="provision-panel" class="notice info hidden"><strong>Tava personīgā datubāze vēl nav izveidota.</strong><p>Nospied pogu, lai serveris izveidotu atsevišķu darba vidi ar tavām piekļuves tiesībām.</p><button class="btn primary" id="provision-btn">+ Izveidot manu datubāzi</button></div>
         <div id="editor-content" class="editor-content">
           <div class="workspace-toolbar"><div class="toolbar-left"><span class="status-pill"><span class="pulse-dot"></span><span id="engine-ready-label">SQLite ir gatava</span></span><span class="toolbar-separator">·</span><span class="hint" id="workspace-hint">Dati tiek saglabāti tavā kontā</span></div><div class="toolbar-right"><label class="select-compact">Piemēri <select id="template-select"><option value="">Izvēlies piemēru...</option></select></label><button class="btn ghost" id="clear-editor" title="Notīrīt redaktoru">Notīrīt</button></div></div>
@@ -75,8 +68,7 @@
       <div id="teacher-view" class="teacher-view hidden"><div class="notice info" id="teacher-pg-status"><strong>PostgreSQL laboratorija:</strong> <span id="teacher-pg-message">Pārbaudi laboratorijas savienojumu pirms darba ar visu klasi.</span> <button id="teacher-pg-check" class="btn tiny outline" type="button">Pārbaudīt pieslēgumu</button></div><header class="workspace-header"><div><span class="eyebrow">SKOLOTĀJA PANELIS</span><h1>Grupas <span class="h1-muted">pārskats</span></h1><p>Skolēnu darba vides un pēdējie SQL vaicājumi.</p></div><button class="btn outline" id="teacher-refresh">↻ Atjaunot</button></header><div class="stats-row" id="stats-row"></div><div class="teacher-grid"><section class="panel"><div class="panel-header"><strong>Skolēni</strong><span class="panel-sub">Atlasiet skolēnu detalizētai informācijai</span></div><div id="student-list" class="teacher-list"></div></section><section class="panel"><div class="panel-header"><strong>Skolēna aktivitāte</strong></div><div id="student-detail" class="student-detail"><div class="empty-results"><h3>Izvēlies skolēnu</h3><p>Apskati viņa darba vides un SQL pieprasījumus.</p></div></div></section></div></div>
     </main>
   </div>
-  <script src="/vendor/sql-wasm.js" defer></script>
-  <script type="module" src="/app.js?v=3"></script>
-  <script type="module" src="/workbench.js?v=3"></script>
+    <script type="module" src="/app.js?v=4"></script>
+  <script type="module" src="/workbench.js?v=4"></script>
 </body>
 </html>
