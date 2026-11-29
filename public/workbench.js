@@ -80,13 +80,10 @@ async function serverSchema(tables,engine){
   if(!tables.length)return new Map();
   // Read-only introspection through the preexisting student SQL endpoint.
   // The query runs as the pupil's restricted database user, never as admin.
-  const query=engine==='postgres'
-  ? "SELECT table_name,column_name,data_type,is_nullable FROM information_schema.columns WHERE table_schema=current_schema() ORDER BY table_name,ordinal_position"
-  : "SELECT table_name,column_name,column_type AS data_type,is_nullable,column_key FROM information_schema.columns WHERE table_schema=DATABASE() ORDER BY table_name,ordinal_position";
-  const result=await runtime.api('run',{method:'POST',data:{engine,sql:query}});
+  const result=await runtime.api('inspect',{query:{engine}});
   const map=new Map(tables.map(t=>[t,[]]));
-  for(const row of result.rows||[]){
-    if(map.has(row.table_name))map.get(row.table_name).push({name:row.column_name,type:row.data_type,pk:row.column_key==='PRI',notnull:row.is_nullable==='NO'});
+  for(const row of result.schema||[]){
+    if(map.has(row.table_name))map.get(row.table_name).push({name:row.column_name,type:row.type,pk:row.column_key==='PRI',notnull:row.is_nullable==='NO'});
   }
   return map;
 }
@@ -156,7 +153,7 @@ async function loadPreview(table,scroll=false,turn=generation){
   const content=card.querySelector('.wb-table-preview-scroll');
   content.innerHTML='<div class="wb-preview-card-note">Ielādē…</div>';
   try{
-    const r=engine==='sqlite'?sqlitePreview(table):await runtime.api('run',{method:'POST',data:{engine,sql:'SELECT * FROM '+ident(table,engine)+' LIMIT 8'}});
+    const r=engine==='sqlite'?sqlitePreview(table):await runtime.api('inspect',{query:{engine,table}});
     if(turn!==generation||engine!==runtime.state.engine)return;
     const cols=(r.columns||[]).slice(0,20);
     const rows=(r.rows||[]).slice(0,8);
@@ -171,6 +168,7 @@ function init(){
   if(!runtime)return;
   if(!applyLayout()){setTimeout(init,150);return;}
   scheduleSync(true);
+  runtime.onExecuted=()=>scheduleSync(true);
   document.querySelector('#refresh-tables')?.addEventListener('click',()=>setTimeout(()=>scheduleSync(true),250));
   // refreshTables() updates the schema tree after every successful SQL execution.
   document.querySelector('#sql-editor')?.addEventListener('keydown',event=>{
