@@ -1,40 +1,40 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import vm from 'node:vm';
 
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 
-test('PostgreSQL is the default for configured schools; SQLite remains the safe fallback',()=>{
-  const app=read('public/app.js');
-  const matched=app.match(/function defaultEngine\(engines\)\{[^}]+\}/);
-  assert.ok(matched,'Default engine function is present');
-  const context={};
-  vm.runInNewContext(matched[0]+'; globalThis.choose=defaultEngine;',context);
-  assert.equal(context.choose({postgres:true,sqlite:true}),'postgres');
-  assert.equal(context.choose({postgres:false,sqlite:true}),'sqlite');
-  assert.match(app,/setEngine\(defaultEngine\(state\.engines\)\)/);
-  assert.match(app,/state\.workspace=null/);
+test('the classroom always loads PostgreSQL, even without configured PG',()=>{
+  const app=read('public/app.js'),page=read('public/index.html');
+  assert.match(app,/setEngine\('postgres'\)/);
+  assert.match(app,/engines:\{postgres:false\}/);
+  assert.doesNotMatch(app,/sqlite|mysql/i);
+  assert.match(page,/data-engine="postgres"|Kursa galvenā SQL vide/);
+  assert.doesNotMatch(page,/sqlite|mysql/i);
+  assert.match(page,/id="not-configured"/);
 });
-test('Existing workspaces are accessible without a destructive database migration',()=>{
-  const page=read('public/index.html');
-  const app=read('public/app.js');
-  assert.match(page,/<details id="legacy-workspaces"/);
-  for(const engine of ['postgres','sqlite','mysql'])
-    assert.match(page,new RegExp('data-engine="'+engine+'"'));
-  assert.match(page,/id="course-notice"/);
-  assert.match(app,/sqliteDb\.export\(\)/);
-  assert.match(app,/saveWorkspace\(\{quiet:true\}\)/);
-  assert.doesNotMatch(app,/DROP DATABASE|TRUNCATE TABLE/);
+test('the API exposes only PostgreSQL execution paths',()=>{
+  const api=read('api/index.js');
+  assert.match(api,/ENGINE_SET = new Set\(\['postgres'\]\)/);
+  assert.match(api,/PG_LAB_ADMIN_URL/);
+  assert.match(api,/await runPg\(u\.id,q\)/);
+  assert.doesNotMatch(api,/mysql|sqlite/i);
+  assert.doesNotMatch(api,/DROP TABLE|TRUNCATE TABLE|DROP DATABASE/i);
 });
-test('PostgreSQL readiness check only works for the teacher, without publishing connection secrets',()=>{
+test('teacher-only PostgreSQL readiness check remains available',()=>{
   const api=read('api/index.js');
   const start=api.indexOf("if(action==='pg-check'");
   const end=api.indexOf("if(action==='signup'",start);
   assert.ok(start>0&&end>start);
-  const handler=api.slice(start,end);
-  assert.match(handler,/auth\(req,true\)/);
-  assert.match(handler,/configured\('postgres'\)/);
-  assert.match(handler,/client\.query\('SELECT 1'\)/);
-  assert.doesNotMatch(handler,/password:|secret\(\)/);
+  const check=api.slice(start,end);
+  assert.match(check,/auth\(req,true\)/);
+  assert.match(check,/configured\('postgres'\)/);
+  assert.match(check,/client\.query\('SELECT 1'\)/);
+  assert.doesNotMatch(check,/password:|secret\(\)/);
+});
+test('legacy metadata rows remain intact in schema for backward compatibility',()=>{
+  const schema=read('db/schema.sql');
+  assert.match(schema,/sqlite_data TEXT/);
+  assert.match(schema,/engine IN \('sqlite','postgres','mysql'\)/);
+  assert.doesNotMatch(schema,/DROP TABLE|TRUNCATE TABLE|DELETE FROM/i);
 });
