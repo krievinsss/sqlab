@@ -2,7 +2,7 @@
 const runtime=window.SQLLabRuntime;
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-const ident=(name,engine)=>engine==='mysql'?'\`'+String(name).replaceAll('\`','\`\`')+'\`':'"'+String(name).replaceAll('"','""')+'"';
+const ident=name=>'"'+String(name).replaceAll('"','""')+'"';
 const clampCell=value=>value===null?'NULL':typeof value==='object'?JSON.stringify(value):String(value??'');
 const schemaCache=new Map();
 let currentSignature='',generation=0,selectedTable='',syncScheduled=false,layoutDone=false;
@@ -38,7 +38,7 @@ function applyLayout(){
   $('tables-list')?.addEventListener('dblclick',event=>{
     const btn=event.target.closest('[data-table]');
     if(!btn)return;
-    const name=ident(btn.dataset.table,runtime.state.engine);
+    const name=ident(btn.dataset.table);
     $('sql-editor').value='SELECT * FROM '+name+' LIMIT 50;';
     runtime.editChanged();
     $('sql-editor').focus();
@@ -53,7 +53,6 @@ function applyLayout(){
   const el=$('tables-list');
   const observer=new MutationObserver(()=>scheduleSync(false));
   observer.observe(el,{childList:true,subtree:false});
-  document.querySelector('#engine-nav')?.addEventListener('click',()=>{currentSignature='';selectedTable='';schemaCache.clear();scheduleSync(false);});
   document.querySelector('#run-sql')?.addEventListener('click',()=>{setTimeout(()=>scheduleSync(true),600);});
   return true;
 }
@@ -66,16 +65,6 @@ function scheduleSync(force=false){
   syncScheduled=true;
   setTimeout(()=>{syncScheduled=false;syncTables(force).catch(console.warn);},force?120:280);
 }
-function sqliteSchema(name){
-  const db=runtime.state.sqliteDb;
-  if(!db)return [];
-  // SQL.js API supports prepared statements for PRAGMA table_info.
-  const cmd=db.prepare('PRAGMA table_info('+ident(name,'sqlite')+')');
-  const out=[];
-  try{while(cmd.step()){const row=cmd.getAsObject();out.push({name:row.name,type:row.type||'TEXT',pk:Boolean(row.pk),notnull:Boolean(row.notnull)});}}
-  finally{cmd.free();}
-  return out;
-}
 async function serverSchema(tables,engine){
   if(!tables.length)return new Map();
   // Read-only introspection through the preexisting student SQL endpoint.
@@ -83,7 +72,7 @@ async function serverSchema(tables,engine){
   const result=await runtime.api('inspect',{query:{engine}});
   const map=new Map(tables.map(t=>[t,[]]));
   for(const row of result.schema||[]){
-    if(map.has(row.table_name))map.get(row.table_name).push({name:row.name,type:row.type,pk:row.column_key==='PRI',notnull:row.is_nullable==='NO'});
+    if(map.has(row.table_name))map.get(row.table_name).push({name:row.name,type:row.type,pk:Boolean(row.is_primary),notnull:row.is_nullable==='NO'});
   }
   return map;
 }
@@ -101,9 +90,7 @@ async function syncTables(force=false){
   $('wb-table-count').textContent=String(tables.length);
   schemaCache.clear();
   try{
-    let meta;
-    if(engine==='sqlite')meta=new Map(tables.map(t=>[t,sqliteSchema(t)]));
-    else meta=await serverSchema(tables,engine);
+    const meta=await serverSchema(tables,engine);
     if(turn!==generation||engine!==runtime.state.engine)return;
     for(const btn of nodes){
       const name=btn.dataset.table;
@@ -137,13 +124,6 @@ function previewSkeleton(table){
   const safe=esc(table);
   return '<section class="wb-table-preview" data-preview-card="'+safe+'"><div class="wb-table-preview-head"><strong>▦ '+safe+'</strong><button type="button" data-preview-table="'+safe+'">Apskatīt</button></div><div class="wb-table-preview-scroll"><div class="wb-preview-card-note">Nospied “Apskatīt”, lai ielādētu datus.</div></div></section>';
 }
-function sqlitePreview(table){
-  const db=runtime.state.sqliteDb;
-  if(!db)return {columns:[],rows:[]};
-  const result=db.exec('SELECT * FROM '+ident(table,'sqlite')+' LIMIT 8');
-  const last=result.at(-1);
-  return {columns:last?.columns||schemaCache.get(table)?.map(x=>x.name)||[],rows:last?.values?.map(values=>Object.fromEntries(last.columns.map((key,i)=>[key,values[i]])))||[]};
-}
 async function loadPreview(table,scroll=false,turn=generation){
   const engine=runtime.state.engine;
   const exists=[...document.querySelectorAll('#tables-list [data-table]')].some(b=>b.dataset.table===table);
@@ -153,7 +133,7 @@ async function loadPreview(table,scroll=false,turn=generation){
   const content=card.querySelector('.wb-table-preview-scroll');
   content.innerHTML='<div class="wb-preview-card-note">Ielādē…</div>';
   try{
-    const r=engine==='sqlite'?sqlitePreview(table):await runtime.api('inspect',{query:{engine,table}});
+    const r=await runtime.api('inspect',{query:{engine,table}});
     if(turn!==generation||engine!==runtime.state.engine)return;
     const cols=(r.columns||[]).slice(0,20);
     const rows=(r.rows||[]).slice(0,8);
