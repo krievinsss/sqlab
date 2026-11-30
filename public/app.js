@@ -8,11 +8,12 @@ async function api(action,{method='GET',data,query={}}={}) {
   let payload;try{payload=await response.json();}catch{throw new Error('Neizdevās nolasīt servera atbildi.');}
   if(!response.ok)throw new Error(payload.error||'Servera kļūda.');return payload;
 }
-function initialDraft(){return '-- PostgreSQL SQL redaktors\\n-- Ieraksti savu pirmo SQL komandu.\\n\\n';}
+function initialDraft(){return `-- PostgreSQL SQL redaktors
+-- Ieraksti savu pirmo SQL komandu.
+
+`;}
 function setSaveStatus(label){$('saved-status').textContent=label;}
 function setLoading(value){state.loading=value;$('run-sql').disabled=value;$('save-workspace').disabled=value;$('run-sql').innerHTML=value?'◌ Izpilda...':'<span>▶</span> Izpildīt SQL';}
-function initialDraft(engine){return `-- Laipni lūdzam ${ENGINES[engine].title} laboratorijā!\n-- Izmanto “Piemēri”, lai sāktu darbu.\n\n`}
-function fillTemplates(){const select=$('template-select');select.innerHTML='<option value="">Izvēlies piemēru...</option>'+templates[state.engine].map((x,i)=>`<option value="${i}">${escapeHtml(x.name)}</option>`).join('');}
 function lines(){const t=$('sql-editor');$('line-numbers').textContent=Array.from({length:Math.min(500,t.value.split('\n').length)},(_,i)=>i+1).join('\n');$('line-numbers').scrollTop=t.scrollTop;}
 async function refreshWorkspace(){
   const engine=state.engine;const response=await api('workspace',{query:{engine}});
