@@ -59,15 +59,53 @@ function pgPersonalUrl(uid) {const u=new URL(pgLabAdminUrl());u.username=roleNam
 async function provisionPg(uid) {
   ensure(configured('postgres'),'PostgreSQL laboratorija nav pieslēgta.',503);
   const role=roleName(uid),pwd=personalPwd(uid,'postgres');
-  const client=new Client({connectionString:pgLabAdminUrl(),connectionTimeoutMillis:6500});await client.connect();
+  let phase='savienojums';
+  const client=new Client({connectionString:pgLabAdminUrl(),connectionTimeoutMillis:6500});
   try {
+    await client.connect();
+    phase='lomas izveide';
     const found=await client.query('SELECT 1 FROM pg_roles WHERE rolname=$1',[role]);
-    if(!found.rowCount) await client.query(`CREATE ROLE "${role}" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD '${pwd}'`);
-    await client.query(`CREATE SCHEMA IF NOT EXISTS "${role}" AUTHORIZATION "${role}"`);
+    if(!found.rowCount) {
+      // Created via SQL so it does NOT inherit Neon's neon_superuser privileges.
+      await client.query(`CREATE ROLE "${role}" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD '${pwd}'`);
+    }
+    // An admin might not be permitted to CREATE SCHEMA AUTHORIZATION another
+    // role. Keep the schema admin-owned and grant the student only USAGE/CREATE.
+    phase='shēmas izveide';
+    await client.query(`CREATE SCHEMA IF NOT EXISTS "${role}"`);
+    phase='shēmas tiesības';
+    await client.query(`REVOKE ALL ON SCHEMA "${role}" FROM PUBLIC`);
+    await client.query(`GRANT USAGE, CREATE ON SCHEMA "${role}" TO "${role}"`);
+    phase='lomas iestatījumi';
     await client.query(`ALTER ROLE "${role}" SET search_path TO "${role}"`);
     await client.query(`ALTER ROLE "${role}" SET statement_timeout TO '5000ms'`);
     await client.query(`ALTER ROLE "${role}" SET idle_in_transaction_session_timeout TO '5000ms'`);
-  } finally {await client.end();}
+  } catch(e) {
+    // Never send SQL statements, passwords or connection strings to the browser.
+    const code=typeof e.code==='string' && /^[A-Z0-9]{5}$/.test(e.code)?e.code:'';
+    console.error('[SQL Lab provisioning]',{phase,code});
+    const error=new Error(
+      'PostgreSQL darba vides izveide neizdevās ('+phase+(code?', '+code:'')+'). '+
+      (code==='42501'?'Neon administratora lomai nepietiek tiesību. Skolotājam jāpārbauda lomu un shēmu izveides tiesības.':'Skolotājam jāpārbauda Neon laboratorijas konfigurācija un Vercel servera žurnāli.')
+    );
+    error.httpStatus=503;
+    throw error;
+  } finally {await client.end().catch(()=>{});}
+  // Test the same restricted login that will execute the student's SQL queries.
+  // Do not mark the workspace provisioned until this succeeds.
+  let check;
+  try {
+    check=new Client({connectionString:pgPersonalUrl(uid),connectionTimeoutMillis:6500,query_timeout:6500});
+    await check.connect();
+    const ready=await check.query('SELECT current_schema() AS schema_name');
+    if(ready.rows[0]?.schema_name!==role)throw new Error('schema_search_path_mismatch');
+  } catch(e) {
+    const code=typeof e.code==='string' && /^[A-Z0-9]{5}$/.test(e.code)?e.code:'';
+    console.error('[SQL Lab provisioning login test]',{code});
+    const error=new Error('PostgreSQL skolēna pieslēguma pārbaude neizdevās'+(code?' ('+code+')':'')+'. Skolotājam jāpārbauda Neon lomu un shēmu tiesības.');
+    error.httpStatus=503;
+    throw error;
+  } finally {await check?.end().catch(()=>{});}
 }
 async function userWorkspace(uid,engine,create=false) {
   verifyEngine(engine);
@@ -102,8 +140,14 @@ export default async function handler(req,res) {
       const client=new Client({connectionString:pgLabAdminUrl(),connectionTimeoutMillis:6500,query_timeout:6500});
       try{
         await client.connect();
-        await client.query('SELECT 1');
-        return json(res,200,{ok:true,connected:true,note:'PostgreSQL laboratorijas savienojums darbojas. Lai pārbaudītu lomu izveidi, izveido testa skolēna darba vidi.'});
+        const capabilities=await client.query(`SELECT current_user AS role_name,
+          (rolcreaterole OR rolsuper) AS can_create_roles,
+          has_database_privilege(current_user,current_database(),'CREATE') AS can_create_schemas
+          FROM pg_roles WHERE rolname=current_user`);
+        const c=capabilities.rows[0];
+        return json(res,200,{ok:true,connected:true,roleCanCreateRoles:Boolean(c?.can_create_roles),
+          roleCanCreateSchemas:Boolean(c?.can_create_schemas),
+          note:'Savienojums darbojas. Lomu tiesības ir pārbaudītas; pēc tam izveido testa skolēna darba vidi.'});
       } finally {await client.end().catch(()=>{});}
     }
     if(action==='signup'&&req.method==='POST') {

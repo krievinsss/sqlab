@@ -120,7 +120,16 @@ async function checkPostgresConnection(){
   target.textContent='Pārbauda PostgreSQL laboratorijas savienojumu...';
   try{
     const data=await api('pg-check');
-    target.textContent=data.connected?'✓ Savienojums darbojas! Tagad pārbaudi testa skolēna darba vides izveidi.':'Laboratorijas stāvokli neizdevās noteikt.';
+    if(!data.connected){
+      target.textContent='PostgreSQL laboratorijas savienojumu neizdevās pārbaudīt.';
+    }else if(!data.roleCanCreateRoles || !data.roleCanCreateSchemas){
+      target.textContent='⚠ Savienojums darbojas, bet Neon lomai trūkst tiesību: '+
+        (!data.roleCanCreateRoles?'CREATE ROLE ':'')+
+        (!data.roleCanCreateSchemas?'CREATE SCHEMA':'')+
+        '. Neon Connect sadaļā izvēlies projekta īpašnieka lomu un tiešo savienojumu.';
+    }else{
+      target.textContent='✓ Savienojums darbojas, CREATE ROLE un CREATE SCHEMA tiesības pieejamas. Pārbaudi ar testa skolēnu!';
+    }
   }catch(error){
     target.textContent='⚠ '+error.message+' Pārbaudi Vercel PG_LAB_ADMIN_URL.';
   }finally{if(button)button.disabled=false;}
