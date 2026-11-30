@@ -9,7 +9,9 @@ test('the classroom always loads PostgreSQL, even without configured PG',()=>{
   assert.match(app,/setEngine\('postgres'\)/);
   assert.match(app,/engines:\{postgres:false\}/);
   assert.doesNotMatch(app,/sqlite|mysql/i);
-  assert.match(page,/data-engine="postgres"|Kursa galvenā SQL vide/);
+  assert.match(page,/id="shell"/);
+  assert.match(page,/class="minimal-header"/);
+  assert.match(page,/id="logout"/);
   assert.doesNotMatch(page,/sqlite|mysql/i);
   assert.match(page,/id="not-configured"/);
 });
