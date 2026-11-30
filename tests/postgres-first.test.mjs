@@ -29,7 +29,8 @@ test('teacher-only PostgreSQL readiness check remains available',()=>{
   const check=api.slice(start,end);
   assert.match(check,/auth\(req,true\)/);
   assert.match(check,/configured\('postgres'\)/);
-  assert.match(check,/client\.query\('SELECT 1'\)/);
+  assert.match(check,/rolcreaterole OR rolsuper/);
+  assert.match(check,/can_create_schemas/);
   assert.doesNotMatch(check,/password:|secret\(\)/);
 });
 test('legacy metadata rows remain intact in schema for backward compatibility',()=>{
