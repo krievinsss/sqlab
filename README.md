@@ -11,6 +11,27 @@ UI: Schema Explorer, SQL redaktors, vaicājumu rezultāti, tabulu datu priekšsk
 - **Neon projekts #2 — mācību PostgreSQL** (`PG_LAB_ADMIN_URL`): katram skolēnam sava shēma un atsevišķa loma. Admin savienojumu izmanto tikai shēmu/lomu izveidei un skolotāja savienojuma pārbaudei, ne skolēnu SQL izpildei.
 - PostgreSQL izpilde tiek veikta ar **skolēna ierobežotajām tiesībām**, ar laika ierobežojumiem. Šī ir uzraugāma **mācību MVP**, nevis sacietināta publiskā SQL-as-a-service platforma.
 
+## Neon integrācija ar Vercel — automātiski izveidotie mainīgie
+
+Ja SQL Lab pieslēgts Neon caur Vercel **Install Integration** ar
+`Custom Prefix = PG_LAB_ADMIN`, Vercel var izveidot tādus mainīgos kā:
+
+- `PG_LAB_ADMIN_DATABASE_URL_UNPOOLED` — **direct** connection string (ieteicamais).
+- `PG_LAB_ADMIN_POSTGRES_URL_NON_POOLING` — direct connection string alternatīva.
+- `PG_LAB_ADMIN_DATABASE_URL` — var būt pooled; SQL Lab šo nelieto automātiski.
+
+SQL Lab izvēlas **pirmo pieejamo**:
+`PG_LAB_ADMIN_URL` → `PG_LAB_ADMIN_DATABASE_URL_UNPOOLED` →
+`PG_LAB_ADMIN_POSTGRES_URL_NON_POOLING`.
+
+Šie mainīgie ir servera pusē. To vērtības nekad nav jāsūta skolēniem vai jāliek GitHub.
+Pēc Neon integrācijas pievienošanas Vercel veic **Redeploy** ar atbilstošajiem Production
+(ja vajag, arī Preview) mainīgajiem. `DATABASE_URL` un `SESSION_SECRET`
+esošajā kontu datubāzē **nemaini**. Laboratorijas projektam jābūt atsevišķam.
+Skolotāja panelī nospied **Pārbaudīt pieslēgumu**, pēc tam izveido testa skolēna
+PostgreSQL darba vidi, jo `SELECT 1` nepārbauda `CREATE ROLE` un `CREATE SCHEMA`
+tiesības.
+
 ## Palaišana
 
 1. Izveido 2 **atsevišķus** Neon projektus, kas nav TicketLab un nav skolas produkcijas datubāzes:
