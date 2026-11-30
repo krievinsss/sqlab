@@ -89,6 +89,23 @@ No saskarnes un lietotnes izpildes koda izņemts SQLite un MySQL:
 
 Nemaini `SESSION_SECRET` aizvietošanas gaitā: tas var padarīt esošo PostgreSQL skolēnu lomu paroles nederīgas. Nemaini arī esošo metadatu `DATABASE_URL`, ja vēlies saglabāt kontus.
 
+## Minimālā pilnekrāna darba vide
+
+Skolēna saskarne ir optimizēta SQL rakstīšanai bez liekām izvēlnēm:
+
+- neliela augšējā josla: **SQLLAB** + **Izlogoties**;
+- pilna platuma/augstuma darblauks: **Schema Explorer**, **SQL redaktors un Rezultāts**, **Available Tables**;
+- vairs nav sidebar, kursa apraksta, datubāzes statusa bloka, piemēru izvēlnes,
+  pogas "Notīrīt" vai SQL eksporta pogas;
+- SQL izpilde, `Ctrl/⌘ + Enter`, saglabāšana, atsevišķās skolēnu shēmas,
+  tabulu apskate un skolotāja panelis turpina darboties;
+- izmaiņu saglabāšanas statuss ir pieejams ekrāna lasītājiem, bet netiek rādīts vizuāli;
+- ja PostgreSQL vēl nav pieslēgts vai skolēna datubāze nav inicializēta,
+  attiecīgais kļūdas/pieslēgšanas paziņojums **paliek redzams**.
+
+Izmaiņas skar tikai interfeisu; tās neveic datubāzes migrācijas un nedzēš
+iepriekšējos SQL vaicājumus vai skolēnu datus.
+
 ## Ikdienas darbs
 
 1. Skolēns reģistrējas ar klases kodu.

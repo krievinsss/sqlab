@@ -8,28 +8,12 @@ async function api(action,{method='GET',data,query={}}={}) {
   let payload;try{payload=await response.json();}catch{throw new Error('Neizdevās nolasīt servera atbildi.');}
   if(!response.ok)throw new Error(payload.error||'Servera kļūda.');return payload;
 }
-const ENGINES={postgres:{title:'PostgreSQL',desc:'Tava personīgā PostgreSQL darba vide — tabulas, dati un SQL vaicājumi.',example:'postgres'}};
-const templates={
- postgres:[
-  {name:'Sākt: klienti un pasūtījumi',sql:`-- PostgreSQL: personīgā shēma\nCREATE TABLE IF NOT EXISTS customers (\n  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  name TEXT NOT NULL,\n  email TEXT UNIQUE\n);\nCREATE TABLE IF NOT EXISTS orders (\n  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  customer_id BIGINT NOT NULL REFERENCES customers(id),\n  total NUMERIC(10,2) CHECK (total >= 0)\n);\nSELECT * FROM customers;`},
-  {name:'Datu ievietošana',sql:`INSERT INTO customers(name,email) VALUES ('Anna','anna@example.test') RETURNING *;`},
-  {name:'Relāciju tests (paredzēta kļūda)',sql:`INSERT INTO orders(customer_id,total) VALUES (999,25.50);`},
-  {name:'EXPLAIN vaicājums',sql:`EXPLAIN SELECT * FROM customers WHERE email='anna@example.test';`},
-  {name:'Tabulu saraksts',sql:`SELECT table_name FROM information_schema.tables WHERE table_schema=current_schema();`}
- ]
-};
-function updateCourseNotice(){
-  const notice=$('course-notice');
-  if(!notice||state.role!=='student')return;
-  notice.innerHTML=state.engines.postgres
-    ? '<strong>Kursa datubāze: PostgreSQL.</strong> Katram jaunietim ir sava izolēta darba vide. Izmantojam vienu SQL sintaksi.'
-    : '<strong>PostgreSQL laboratorija vēl nav pieslēgta.</strong> Skolotājam Vercel jāiestata PG_LAB_ADMIN_URL. Pēc pieslēgšanas varēsi izveidot savu datubāzi.';
-  notice.classList.remove('hidden');
-}
+function initialDraft(){return `-- PostgreSQL SQL redaktors
+-- Ieraksti savu pirmo SQL komandu.
+
+`;}
 function setSaveStatus(label){$('saved-status').textContent=label;}
 function setLoading(value){state.loading=value;$('run-sql').disabled=value;$('save-workspace').disabled=value;$('run-sql').innerHTML=value?'◌ Izpilda...':'<span>▶</span> Izpildīt SQL';}
-function initialDraft(engine){return `-- Laipni lūdzam ${ENGINES[engine].title} laboratorijā!\n-- Izmanto “Piemēri”, lai sāktu darbu.\n\n`}
-function fillTemplates(){const select=$('template-select');select.innerHTML='<option value="">Izvēlies piemēru...</option>'+templates[state.engine].map((x,i)=>`<option value="${i}">${escapeHtml(x.name)}</option>`).join('');}
 function lines(){const t=$('sql-editor');$('line-numbers').textContent=Array.from({length:Math.min(500,t.value.split('\n').length)},(_,i)=>i+1).join('\n');$('line-numbers').scrollTop=t.scrollTop;}
 async function refreshWorkspace(){
   const engine=state.engine;const response=await api('workspace',{query:{engine}});
@@ -40,19 +24,14 @@ async function refreshWorkspace(){
   $('not-configured').classList.toggle('hidden',response.configured);
   $('provision-panel').classList.toggle('hidden',!response.configured||ready);
   $('editor-content').classList.toggle('hidden',!response.configured||!ready);
-  $('engine-ready-label').textContent=ready?'PostgreSQL datubāze ir gatava':'Nepieciešama datubāzes inicializācija';
-  $('workspace-hint').textContent='Katram jaunietim ir atsevišķa PostgreSQL shēma un piekļuves tiesības';
-  setSaveStatus('● Saglabāts');setResults(null);await refreshTables();renderHistory();updateCourseNotice();
+  setSaveStatus('● Saglabāts');setResults(null);await refreshTables();renderHistory();
 }
 async function setEngine(engine){
   if(state.role!=='student'||engine!=='postgres')return;if(engine===state.engine&&state.workspace)return;
   if(state.dirty)try{await saveWorkspace({quiet:true});}catch(e){toast('Iepriekšējās izmaiņas nav saglabātas: '+e.message,true);return;}
   state.engine='postgres';state.workspace=null;
-  document.querySelectorAll('.engine-btn').forEach(b=>b.classList.toggle('active',b.dataset.engine===engine));
-  $('engine-heading').textContent=ENGINES[engine].title;$('crumb-engine').textContent=ENGINES[engine].title;
-  $('engine-description').textContent=ENGINES[engine].desc;
   $('editor-content').classList.add('hidden');$('provision-panel').classList.add('hidden');$('not-configured').classList.add('hidden');
-  fillTemplates();updateCourseNotice();try{await refreshWorkspace();}catch(e){toast(e.message,true);}
+  try{await refreshWorkspace();}catch(e){toast(e.message,true);}
 }
 function setResults(result){
   const output=$('query-output');$('result-status').textContent='—';$('run-meta').textContent='Gaida pirmo vaicājumu';
@@ -102,13 +81,24 @@ async function runSQL(){
   }finally{setLoading(false);}
 }
 async function provision(){const engine=state.engine;try{$('provision-btn').disabled=true;$('provision-btn').textContent='Veido datubāzi...';await api('provision',{method:'POST',data:{engine}});toast('Personīgā datubāze izveidota!');await refreshWorkspace();}catch(e){toast('Neizdevās izveidot: '+e.message,true);}finally{$('provision-btn').disabled=false;$('provision-btn').textContent='+ Izveidot manu datubāzi';}}
-function downloadFile(name,content,mime){const blob=new Blob([content],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function logout(){try{await api('logout',{method:'POST'});}catch{}location.reload();}
 function showAuth(){state.role='guest';$('shell').classList.add('hidden');$('auth').classList.remove('hidden');}
-function showShell(){ $('auth').classList.add('hidden');$('shell').classList.remove('hidden');const name=state.role==='teacher'?'Skolotājs':state.user.display_name;
-  $('profile-name').textContent=name;$('profile-group').textContent=state.role==='teacher'?'Administrators':state.user.class_group||'Programmēšana';$('avatar').textContent=name.charAt(0).toUpperCase();$('top-avatar').textContent=name.charAt(0).toUpperCase();
-  if(state.role==='teacher'){$('student-view').classList.add('hidden');$('teacher-view').classList.remove('hidden');$('sidebar-info').innerHTML='<span>Skolotāja režīms</span>';$('engine-nav').classList.add('hidden');$('teacher-button').classList.add('hidden');$('teacher-pg-message').textContent=state.engines.postgres?'Pārbaudi PostgreSQL savienojumu, pirms pārslēdz visu klasi.':'Nav pieslēgts PG_LAB_ADMIN_URL. Jauniešu SQL izpilde būs pieejama pēc PostgreSQL pieslēgšanas.';loadTeacher().catch(e=>toast(e.message,true));}
-  else{$('student-view').classList.remove('hidden');$('teacher-view').classList.add('hidden');$('engine-nav').classList.remove('hidden');document.querySelectorAll('.engine-status').forEach(el=>{const engine=el.id.replace('st-','');el.classList.toggle('connected',state.engines[engine]);});state.workspace=null;setEngine('postgres');}
+function showShell(){
+  $('auth').classList.add('hidden');
+  $('shell').classList.remove('hidden');
+  if(state.role==='teacher'){
+    $('student-view').classList.add('hidden');
+    $('teacher-view').classList.remove('hidden');
+    $('teacher-pg-message').textContent=state.engines.postgres
+      ? 'Pārbaudi PostgreSQL savienojumu, pirms pārslēdz visu klasi.'
+      : 'PostgreSQL laboratorija nav pieslēgta. Pārbaudi Vercel vides mainīgos.';
+    loadTeacher().catch(e=>toast(e.message,true));
+  }else{
+    $('teacher-view').classList.add('hidden');
+    $('student-view').classList.remove('hidden');
+    state.workspace=null;
+    setEngine('postgres');
+  }
 }
 async function boot(){
   try{const me=await api('me');state.role=me.role;state.engines=me.engines||state.engines;state.user=me.user||null;state.workspaces=me.workspaces||[];if(me.role==='guest')showAuth();else showShell();}
@@ -157,9 +147,6 @@ $('run-sql').addEventListener('click',runSQL);
 $('save-workspace').addEventListener('click',()=>saveWorkspace().catch(e=>toast(e.message,true)));
 $('refresh-tables').addEventListener('click',()=>refreshTables().catch(e=>toast(e.message,true)));
 $('provision-btn').addEventListener('click',provision);
-$('template-select').addEventListener('change',e=>{if(e.target.value==='')return;const x=templates[state.engine][Number(e.target.value)];if($('sql-editor').value.trim()&&!confirm('Aizstāt pašreizējo SQL kodu ar piemēru?')){e.target.value='';return;}$('sql-editor').value=x.sql;editChanged();e.target.value='';});
-$('clear-editor').addEventListener('click',()=>{if(confirm('Notīrīt SQL redaktoru? Tabulas datubāzē netiks dzēstas.')){$('sql-editor').value='';editChanged();}});
-$('export-sql').addEventListener('click',()=>downloadFile(`sqllab-${state.engine}-${new Date().toISOString().slice(0,10)}.sql`,$('sql-editor').value,'text/plain'));
 $('logout').addEventListener('click',logout);
 $('teacher-refresh').addEventListener('click',()=>loadTeacher().catch(e=>toast(e.message,true)));
 $('teacher-pg-check').addEventListener('click',checkPostgresConnection);
