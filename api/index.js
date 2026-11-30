@@ -44,14 +44,22 @@ async function auth(req,teacher=false){
   ensure(rows.length===1,'Konts nav atrasts.',401);return rows[0];
 }
 function verifyEngine(engine){ensure(ENGINE_SET.has(engine),'Nepareiza DBVS izvēle.');}
-function configured(engine){return engine==='postgres' && Boolean(process.env.PG_LAB_ADMIN_URL);}
+// Neon/Vercel integration names are prefixed automatically. Prefer the explicitly
+// configured variable, otherwise use the integration's non-pooled (direct) URL.
+function pgLabAdminUrl(){
+  return process.env.PG_LAB_ADMIN_URL
+    || process.env.PG_LAB_ADMIN_DATABASE_URL_UNPOOLED
+    || process.env.PG_LAB_ADMIN_POSTGRES_URL_NON_POOLING
+    || '';
+}
+function configured(engine){return engine==='postgres' && Boolean(pgLabAdminUrl());}
 function roleName(uid){return 'lab_'+String(uid).replace(/-/g,'').slice(0,22);}
 function personalPwd(uid,engine){return createHmac('sha256',secret()).update(`workspace:${engine}:${uid}`).digest('hex');}
-function pgPersonalUrl(uid) {const u=new URL(process.env.PG_LAB_ADMIN_URL);u.username=roleName(uid);u.password=personalPwd(uid,'postgres');return u.toString();}
+function pgPersonalUrl(uid) {const u=new URL(pgLabAdminUrl());u.username=roleName(uid);u.password=personalPwd(uid,'postgres');return u.toString();}
 async function provisionPg(uid) {
   ensure(configured('postgres'),'PostgreSQL laboratorija nav pieslēgta.',503);
   const role=roleName(uid),pwd=personalPwd(uid,'postgres');
-  const client=new Client({connectionString:process.env.PG_LAB_ADMIN_URL,connectionTimeoutMillis:6500});await client.connect();
+  const client=new Client({connectionString:pgLabAdminUrl(),connectionTimeoutMillis:6500});await client.connect();
   try {
     const found=await client.query('SELECT 1 FROM pg_roles WHERE rolname=$1',[role]);
     if(!found.rowCount) await client.query(`CREATE ROLE "${role}" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD '${pwd}'`);
@@ -90,8 +98,8 @@ export default async function handler(req,res) {
     if(action==='pg-check'&&req.method==='GET'){
       // Tikai skolotājam: īsts tīkla savienojuma tests, nevis tikai env esamības pārbaude.
       await auth(req,true);
-      ensure(configured('postgres'),'PG_LAB_ADMIN_URL vēl nav konfigurēts.',503);
-      const client=new Client({connectionString:process.env.PG_LAB_ADMIN_URL,connectionTimeoutMillis:6500,query_timeout:6500});
+      ensure(configured('postgres'),'PostgreSQL laboratorijas tiešais savienojums nav konfigurēts.',503);
+      const client=new Client({connectionString:pgLabAdminUrl(),connectionTimeoutMillis:6500,query_timeout:6500});
       try{
         await client.connect();
         await client.query('SELECT 1');
