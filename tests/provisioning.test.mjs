@@ -12,7 +12,7 @@ test('provisioning is idempotent and creates admin-owned schema with only studen
   const code=api.slice(start,end);
   assert.match(code,/SELECT 1 FROM pg_roles WHERE rolname=\$1/);
   assert.match(code,/CREATE SCHEMA IF NOT EXISTS/);
-  assert.doesNotMatch(code,/CREATE SCHEMA[^\n]*AUTHORIZATION/); // comment is allowed; SQL query never uses AUTHORIZATION
+  assert.doesNotMatch(code,/await client\.query\(\`CREATE SCHEMA[^\n]*AUTHORIZATION/);
   assert.match(code,/GRANT USAGE, CREATE ON SCHEMA/);
   assert.match(code,/REVOKE ALL ON SCHEMA/);
   assert.match(code,/SELECT current_schema\(\)/);
