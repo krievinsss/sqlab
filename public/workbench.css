@@ -130,3 +130,195 @@ body:has(#auth:not(.hidden)){
 .sidebar .engine-nav>.engine-btn[data-engine="postgres"].active{border-color:#7baafb;background:#dceaff;box-shadow:0 0 0 2px #ddeaff}
 #teacher-pg-status{font-size:12px;line-height:1.6}
 #teacher-pg-status strong{color:#245e9b}
+
+
+/* ───────────────────────────────────────────────
+   SQL Lab v2: minimalist, full-viewport workbench
+   Keep the sign-in experience and teacher features.
+   ─────────────────────────────────────────────── */
+#shell.app-shell{
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  min-height:100dvh;
+  grid-template-columns:none;
+}
+#shell .minimal-header{
+  height:60px;
+  min-height:60px;
+  padding:0 clamp(12px,1.6vw,24px);
+  border-bottom:1px solid var(--border);
+  background:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+}
+#shell .minimal-brand{
+  color:#263952;
+  font-size:16px;
+  letter-spacing:-.055em;
+  font-weight:850;
+  user-select:none;
+}
+#shell .minimal-brand span{color:#6d64e7}
+#shell .minimal-logout{
+  display:inline-flex;
+  align-items:center;
+  gap:12px;
+  font-size:12px;
+  font-weight:700;
+  border:1px solid #dde5ef;
+  background:#fff;
+  color:#425774;
+  border-radius:9px;
+  padding:8px 12px;
+  transition:background .12s,border-color .12s;
+}
+#shell .minimal-logout:hover,
+#shell .minimal-logout:focus-visible{background:#eef4fe;border-color:#b8cdec}
+#shell .minimal-logout span{font-size:15px;line-height:1}
+.sr-only{
+  position:absolute!important;
+  width:1px!important;
+  height:1px!important;
+  padding:0!important;
+  margin:-1px!important;
+  overflow:hidden!important;
+  clip:rect(0,0,0,0)!important;
+  white-space:nowrap!important;
+  border:0!important;
+}
+#shell .workspace{
+  flex:1;
+  width:100%;
+  min-width:0;
+  max-width:none;
+  background:var(--bg);
+  padding:12px clamp(8px,1.15vw,20px) 12px;
+}
+#shell #student-view,
+#shell #editor-content{width:100%;max-width:none;min-width:0;margin:0;padding:0}
+#shell #student-view .notice{margin:0 0 12px}
+#shell #student-view .ide-grid.wb-enabled{
+  width:100%;
+  max-width:none;
+  min-height:600px;
+  height:calc(100dvh - 84px);
+  border:1px solid var(--border);
+  border-radius:12px;
+  overflow:hidden;
+  grid-template-columns:minmax(185px,230px) minmax(0,1.85fr) minmax(255px,1fr);
+  align-items:stretch;
+  gap:0;
+  box-shadow:0 5px 22px rgba(30,54,89,.035);
+}
+#shell #student-view .ide-grid.wb-enabled .wb-schema{
+  max-height:none;
+  height:100%;
+  min-height:0;
+  overflow:auto;
+}
+#shell #student-view .ide-grid.wb-enabled .wb-preview{
+  max-height:none;
+  min-height:0;
+  height:100%;
+  overflow:auto;
+}
+#shell #student-view .wb-pane-title{
+  position:sticky;
+  top:0;
+  z-index:2;
+  height:48px;
+}
+#shell #student-view .ide-grid.wb-enabled .ide-main{
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  height:100%;
+  min-height:0;
+  min-width:0;
+}
+#shell #student-view .ide-grid.wb-enabled .editor-panel{
+  display:flex;
+  flex-direction:column;
+  flex:1 1 62%;
+  min-height:0;
+  overflow:hidden;
+}
+#shell #student-view .ide-grid.wb-enabled .editor-panel .editor-wrap{
+  flex:1 1 auto;
+  height:auto;
+  min-height:150px;
+  overflow:hidden;
+}
+#shell #student-view .ide-grid.wb-enabled .editor-panel #sql-editor{
+  height:100%;
+  min-height:0!important;
+  overflow:auto;
+}
+#shell #student-view .ide-grid.wb-enabled .editor-panel .editor-actions{
+  flex:none;
+  padding:10px 14px;
+}
+#shell #student-view .ide-grid.wb-enabled .result-panel{
+  display:flex;
+  flex-direction:column;
+  flex:1 1 38%;
+  min-height:0;
+}
+#shell #student-view .ide-grid.wb-enabled .result-panel .query-output{
+  flex:1;
+  min-height:0;
+  max-height:none;
+  overflow:auto;
+}
+#shell #student-view .wb-preview .history-panel,
+#shell #student-view .wb-help{display:none!important}
+#shell #student-view .wb-preview-content{padding:12px}
+#shell #student-view .wb-table-preview{margin-bottom:12px}
+#shell #student-view .wb-pane-title,
+#shell #student-view .panel-header{background:#fafcff}
+#shell #teacher-view{padding:4px 6px 28px}
+#shell #teacher-view .workspace-header{padding:18px 0 24px}
+@media(max-width:1200px){
+  #shell #student-view .ide-grid.wb-enabled{
+    height:auto;
+    min-height:0;
+    grid-template-columns:minmax(185px,230px) minmax(0,1fr);
+  }
+  #shell #student-view .ide-grid.wb-enabled .wb-schema{height:auto;max-height:760px}
+  #shell #student-view .ide-grid.wb-enabled .ide-main{height:clamp(600px,80dvh,900px)}
+  #shell #student-view .ide-grid.wb-enabled .wb-preview{
+    grid-column:1 / -1;
+    height:auto;
+    max-height:440px;
+    border-left:0;
+    border-top:1px solid var(--border);
+  }
+  #shell #student-view .wb-preview-content{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:12px;
+  }
+  #shell #student-view .wb-table-preview{margin:0}
+}
+@media(max-width:760px){
+  #shell .minimal-header{height:54px;min-height:54px}
+  #shell .workspace{padding:7px}
+  #shell #student-view .ide-grid.wb-enabled{grid-template-columns:minmax(0,1fr);border-radius:9px}
+  #shell #student-view .ide-grid.wb-enabled .wb-schema{
+    max-height:250px;
+    border-right:0;
+    border-bottom:1px solid var(--border);
+  }
+  #shell #student-view .ide-grid.wb-enabled .ide-main{height:660px}
+  #shell #student-view .ide-grid.wb-enabled .wb-preview{
+    grid-column:auto;
+    max-height:470px;
+    border-top:1px solid var(--border);
+  }
+  #shell #student-view .wb-preview-content{grid-template-columns:1fr}
+  #shell #student-view .ide-grid.wb-enabled .editor-panel .editor-actions{padding:9px}
+  #shell #teacher-view .teacher-grid{grid-template-columns:1fr}
+}
