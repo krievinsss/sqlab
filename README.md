@@ -32,6 +32,32 @@ Skolotāja panelī nospied **Pārbaudīt pieslēgumu**, pēc tam izveido testa s
 PostgreSQL darba vidi, jo `SELECT 1` nepārbauda `CREATE ROLE` un `CREATE SCHEMA`
 tiesības.
 
+## Ja skolēnam neizdodas "Izveidot manu datubāzi"
+
+Skolotāja **Pārbaudīt pieslēgumu** tagad pārbauda ne tikai savienojumu, bet arī
+`CREATE ROLE` un `CREATE SCHEMA` tiesības administratora lomai.
+Ja tiesību nav, Neon **Connect** izvēlies projekta īpašnieka lomu
+(parasti `neondb_owner`), nevis parastu SQL lomu, un **direct** savienojumu.
+
+Izveidojot skolēna darba vidi, SQL Lab:
+1. Ar laboratorijas administratoru izveido atsevišķu PostgreSQL lomu bez superlietotāja un citu lomu izveides tiesībām.
+2. Izveido atsevišķu **administratora pārvaldītu** shēmu; nepieprasa
+   `CREATE SCHEMA ... AUTHORIZATION student`, kurai var trūkt lomu dalības atļaujas.
+3. Piešķir skolēna lomai tikai `USAGE, CREATE` tās shēmā, un noņem `PUBLIC`
+   tiesības šajā shēmā.
+4. Iestata skolēna `search_path` un vaicājumu ierobežojumus.
+5. **Reāli pieslēdzas kā jaunais skolēns** un verificē `current_schema()`.
+   Tikai pēc sekmīga testa atzīmē darba vidi kā izveidotu.
+
+Ja kāds solis neizdodas, skolēna panelī parādās **posms** un PostgreSQL
+**SQLSTATE kods**, ja pieejams; **nav** savienojuma paroles vai SQL teksta.
+Skatīt Vercel servera žurnālos `[SQL Lab provisioning]` vai
+`[SQL Lab provisioning login test]`. Pēc kļūdas var droši mēģināt vēlreiz:
+lomas un shēmas izveides soļi ir atkārtojami, kad novērsts tiesību cēlonis.
+
+**Svarīgi:** tas ir tikai mācību laboratorijas risinājums. Neizmanto
+SQL Lab ārējo DB savienojumu produkcijas datubāzei.
+
 ## Palaišana
 
 1. Izveido 2 **atsevišķus** Neon projektus, kas nav TicketLab un nav skolas produkcijas datubāzes:
