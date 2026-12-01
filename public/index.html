@@ -6,9 +6,11 @@
   <meta name="theme-color" content="#0b1120" />
   <title>SQL Lab — Tava datubāzu laboratorija</title>
   <meta name="description" content="PostgreSQL mācību laboratorija ar personīgām, droši nodalītām datubāzu darba vidēm." />
+  <script src="/theme.js?v=1"></script>
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/workbench.css?v=6" />
   <link rel="stylesheet" href="/teacher-viewer.css?v=1" />
+  <link rel="stylesheet" href="/theme.css?v=1" />
 </head>
 <body>
   <div id="toast" role="status" aria-live="polite"></div>
@@ -37,13 +39,14 @@
       </form>
       <button type="button" id="auth-switch" class="text-button">Vēl nav konta? <strong>Izveidot kontu</strong></button>
       <div class="auth-footnote">Skolotājs pieslēdzas šeit ar savu administratora kontu.</div>
+      <div class="auth-theme-row"><button type="button" class="theme-toggle" data-theme-toggle aria-label="Pārslēgt uz tumšo režīmu"><span data-theme-icon aria-hidden="true">☾</span><span data-theme-label>Tumšais</span></button></div>
     </div>
   </section>
 
   <div id="shell" class="app-shell hidden">
     <header class="minimal-header" aria-label="SQL Lab">
       <div class="minimal-brand">SQL<span>LAB</span></div>
-      <button type="button" id="logout" class="minimal-logout" title="Izrakstīties">Izlogoties <span aria-hidden="true">↗</span></button>
+      <div class="theme-actions"><button type="button" class="theme-toggle" data-theme-toggle aria-label="Pārslēgt uz tumšo režīmu"><span data-theme-icon aria-hidden="true">☾</span><span data-theme-label>Tumšais</span></button><button type="button" id="logout" class="minimal-logout" title="Izrakstīties">Izlogoties <span aria-hidden="true">↗</span></button></div>
     </header>
     <main class="workspace">
       <span id="saved-status" class="sr-only" role="status" aria-live="polite">Gatavs</span>
