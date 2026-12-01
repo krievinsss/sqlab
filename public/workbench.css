@@ -214,10 +214,30 @@ body:has(#auth:not(.hidden)){
   box-shadow:0 5px 22px rgba(30,54,89,.035);
 }
 #shell #student-view .ide-grid.wb-enabled .wb-schema{
+  display:flex;
+  flex-direction:column;
   max-height:none;
   height:100%;
   min-height:0;
-  overflow:auto;
+  overflow:hidden;
+}
+/* The old global .tables-list max-height:240px left most of the explorer
+   sidebar empty. Let the list fill the entire column and scroll only if
+   the actual schema is taller than the viewport. */
+#shell #student-view .wb-schema .explorer-panel{
+  display:flex;
+  flex-direction:column;
+  flex:1 1 auto;
+  min-height:0;
+  max-height:none;
+  overflow:hidden;
+}
+#shell #student-view .wb-schema .tables-list{
+  flex:1 1 auto;
+  min-height:0;
+  max-height:none;
+  overflow-y:auto;
+  overflow-x:hidden;
 }
 #shell #student-view .ide-grid.wb-enabled .wb-preview{
   max-height:none;
@@ -321,4 +341,11 @@ body:has(#auth:not(.hidden)){
   #shell #student-view .wb-preview-content{grid-template-columns:1fr}
   #shell #student-view .ide-grid.wb-enabled .editor-panel .editor-actions{padding:9px}
   #shell #teacher-view .teacher-grid{grid-template-columns:1fr}
+}
+
+@media (min-width:761px) and (max-width:1200px){
+  #shell #student-view .ide-grid.wb-enabled .wb-schema{
+    height:clamp(600px,80dvh,900px);
+    max-height:none;
+  }
 }
