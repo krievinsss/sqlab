@@ -1,0 +1,279 @@
+/* SQL Lab themes. Loaded last so both teacher and student views share one palette. */
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0d1423;
+  --surface:#151f31;
+  --surface2:#1c2a40;
+  --border:#2c3c54;
+  --text:#e5edf9;
+  --muted:#a2b3c9;
+  --brand:#80a9ff;
+  --brand2:#a29cff;
+  --green:#4ad4aa;
+  --red:#ff8c9d;
+  --gold:#f2bc76;
+  --shadow:0 10px 32px rgba(0,0,0,.2);
+}
+
+/* Consistent, keyboard-accessible appearance switcher. */
+.theme-actions{display:flex;align-items:center;gap:10px}
+.theme-toggle{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  min-height:36px;border:1px solid #dbe3ee;border-radius:9px;
+  padding:7px 12px;background:#fff;color:#435774;
+  font:700 12px/1.2 'DM Sans',system-ui,sans-serif;
+  cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s;
+}
+.theme-toggle [data-theme-icon]{font-size:17px;line-height:1;min-width:16px;text-align:center}
+.theme-toggle:hover{background:#edf4ff;border-color:#acc8f5}
+.theme-toggle:focus-visible{outline:2px solid #5b85df;outline-offset:3px}
+.auth-theme-row{display:flex;justify-content:flex-end;margin-top:18px}
+:root[data-theme="dark"] .theme-toggle{
+  background:#1b2a41;border-color:#3a4b64;color:#e5edf9;
+}
+:root[data-theme="dark"] .theme-toggle:hover{background:#253956;border-color:#678bc0}
+
+/* Light mode is the existing workbench palette; tidy up teacher legacy dark blocks. */
+:root[data-theme="light"] #teacher-view .stat{
+  background:#fff;border-color:#dbe3ee;color:#263952;
+}
+:root[data-theme="light"] #teacher-view .stat span,
+:root[data-theme="light"] #teacher-view .student-entry small{color:#73849d}
+:root[data-theme="light"] #teacher-view .student-entry{color:#263952}
+:root[data-theme="light"] #teacher-view .student-entry:hover,
+:root[data-theme="light"] #teacher-view .student-entry.selected{
+  background:#edf4ff;border-color:#bfd2f1;
+}
+:root[data-theme="light"] #teacher-view .student-detail h4{color:#687d99}
+:root[data-theme="light"] #teacher-view .student-detail .chip{background:#e8f0fd;color:#2d5da5}
+:root[data-theme="light"] #teacher-view .log-entry{border-color:#e4e9f2}
+:root[data-theme="light"] #teacher-view .log-entry code{color:#344866}
+:root[data-theme="light"] #teacher-view .log-entry small{color:#6e8099}
+:root[data-theme="light"] #teacher-view .log-entry.error{border-left-color:#d75b6d}
+:root[data-theme="light"] #teacher-view .log-entry.error small{color:#b34857}
+:root[data-theme="light"] #teacher-view .student-detail details summary,
+:root[data-theme="light"] #teacher-view .student-detail details pre{color:#335277!important}
+
+/* Dark base shell and student editor. */
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] #shell.app-shell,
+:root[data-theme="dark"] #shell .workspace{background:#0d1423;color:#e5edf9}
+:root[data-theme="dark"] #shell .minimal-header{
+  background:#141f31;border-color:#2c3c54;
+}
+:root[data-theme="dark"] #shell .minimal-brand{color:#e5edf9}
+:root[data-theme="dark"] #shell .minimal-brand span{color:#a29cff}
+:root[data-theme="dark"] #shell .minimal-logout{
+  background:#1b2a41;border-color:#3a4b64;color:#e5edf9;
+}
+:root[data-theme="dark"] #shell .minimal-logout:hover{background:#253956;border-color:#678bc0}
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] #student-view .panel,
+:root[data-theme="dark"] #teacher-view .panel{background:#151f31;border-color:#2c3c54;color:#e5edf9;box-shadow:none}
+:root[data-theme="dark"] .panel-header,
+:root[data-theme="dark"] #student-view .panel-header,
+:root[data-theme="dark"] #teacher-view .panel-header{
+  background:#1b2940!important;border-color:#2c3c54;color:#e5edf9;
+}
+:root[data-theme="dark"] .panel-header strong,
+:root[data-theme="dark"] .workspace-header h1,
+:root[data-theme="dark"] #teacher-view .workspace-header h1,
+:root[data-theme="dark"] #teacher-view .student-detail h3{color:#e5edf9}
+:root[data-theme="dark"] .panel-sub,
+:root[data-theme="dark"] .keyhint,
+:root[data-theme="dark"] .hint,
+:root[data-theme="dark"] .muted,
+:root[data-theme="dark"] .side-muted{color:#a2b3c9}
+:root[data-theme="dark"] .btn.outline,
+:root[data-theme="dark"] .btn.ghost,
+:root[data-theme="dark"] .icon-button{
+  background:#1c2a40;border-color:#394b65;color:#dce7f9;
+}
+:root[data-theme="dark"] .btn.outline:hover,
+:root[data-theme="dark"] .btn.ghost:hover,
+:root[data-theme="dark"] .icon-button:hover{background:#283c58;border-color:#6484b2}
+:root[data-theme="dark"] .btn.primary{background:#3a70db;border-color:#3a70db;color:#fff}
+:root[data-theme="dark"] .btn.primary:hover{background:#4b80e9;border-color:#4b80e9}
+:root[data-theme="dark"] #shell #student-view .ide-grid.wb-enabled{
+  background:#151f31;border-color:#2c3c54;
+}
+:root[data-theme="dark"] #shell #student-view .ide-grid.wb-enabled .wb-schema,
+:root[data-theme="dark"] #shell #student-view .ide-grid.wb-enabled .wb-preview,
+:root[data-theme="dark"] #shell #student-view .ide-grid.wb-enabled .ide-main{
+  background:#151f31;border-color:#2c3c54;
+}
+:root[data-theme="dark"] #shell #student-view .wb-pane-title{
+  background:#1b2940;color:#e5edf9;border-color:#2c3c54;
+}
+:root[data-theme="dark"] #shell #student-view .wb-count{background:#293e64;color:#c6d8ff}
+:root[data-theme="dark"] #shell #student-view .ide-grid.wb-enabled .editor-panel,
+:root[data-theme="dark"] #shell #student-view .ide-grid.wb-enabled .result-panel{
+  background:#151f31;border-color:#2c3c54!important;
+}
+:root[data-theme="dark"] #shell #student-view .ide-grid.wb-enabled .editor-wrap{
+  background:#101a2b!important;
+}
+:root[data-theme="dark"] #shell #student-view #sql-editor{
+  color:#e7edf9!important;background:#101a2b!important;caret-color:#89b2ff;
+}
+:root[data-theme="dark"] #shell #student-view #sql-editor::placeholder{color:#8193ab}
+:root[data-theme="dark"] #shell #student-view #line-numbers{
+  color:#7186a4!important;background:#172439!important;
+}
+:root[data-theme="dark"] #shell #student-view .ide-grid.wb-enabled .editor-actions{
+  background:#172439;border-color:#2c3c54;
+}
+:root[data-theme="dark"] #shell #student-view #query-output{
+  background:#151f31;color:#dce7f9;
+}
+:root[data-theme="dark"] .result-table,
+:root[data-theme="dark"] #student-view .result-table{color:#dce7f9}
+:root[data-theme="dark"] .result-table th{
+  background:#22334d!important;color:#d5e3f7!important;border-color:#344760;
+}
+:root[data-theme="dark"] .result-table td{border-color:#2a3a50;color:#d7e5f7}
+:root[data-theme="dark"] .result-table tr:nth-child(even){background:#1b2a40}
+:root[data-theme="dark"] #student-view .result-message{color:#79dbc0}
+:root[data-theme="dark"] #student-view .empty-results,
+:root[data-theme="dark"] #student-view .empty-results p{color:#9cadc6}
+:root[data-theme="dark"] .wb-schema .table-item{
+  color:#d5e3f5!important;background:transparent!important;
+}
+:root[data-theme="dark"] .wb-schema .table-item:hover,
+:root[data-theme="dark"] .wb-schema .table-item.wb-active{
+  background:#243c5e!important;color:#c0d8ff!important;
+}
+:root[data-theme="dark"] .wb-schema .wb-column-list{border-color:#2b3b53}
+:root[data-theme="dark"] .wb-schema .wb-column{color:#a1b5d0}
+:root[data-theme="dark"] .wb-column .wb-col-name{color:#b9c9dd}
+:root[data-theme="dark"] .wb-column .wb-type{color:#85b4ff}
+:root[data-theme="dark"] .wb-column .wb-key{color:#edbd6c}
+:root[data-theme="dark"] .wb-preview-content{background:#151f31}
+:root[data-theme="dark"] .wb-table-preview{
+  background:#182439;border-color:#34445c;
+}
+:root[data-theme="dark"] .wb-table-preview-head{
+  background:#1e2d45;border-color:#34445c;
+}
+:root[data-theme="dark"] .wb-table-preview-head strong{color:#e5edf9}
+:root[data-theme="dark"] .wb-table-preview-head button{
+  background:#223652;color:#b8d2ff;border-color:#425978;
+}
+:root[data-theme="dark"] .wb-table-preview th{
+  background:#273953;color:#d6e5fa;border-color:#3b4e67;
+}
+:root[data-theme="dark"] .wb-table-preview td{
+  background:#182439;color:#c9d9ed;border-color:#32435a;
+}
+:root[data-theme="dark"] .wb-table-preview tr:nth-child(even) td{background:#1d2b42}
+:root[data-theme="dark"] .wb-preview-status,
+:root[data-theme="dark"] .wb-preview-card-note{color:#a3b6d1}
+:root[data-theme="dark"] #student-view .notice.info,
+:root[data-theme="dark"] #teacher-pg-status{
+  background:#172d45;border-color:#335776;color:#c5defc;
+}
+:root[data-theme="dark"] #student-view .notice.warning{
+  background:#392c23;border-color:#6a503c;color:#f4d0a6;
+}
+:root[data-theme="dark"] #teacher-pg-status strong{color:#9bc5ff}
+
+/* Teacher classroom dashboard. */
+:root[data-theme="dark"] #teacher-view .stat{
+  background:#182439;border-color:#2c3c54;color:#e5edf9;
+}
+:root[data-theme="dark"] #teacher-view .stat span,
+:root[data-theme="dark"] #teacher-view .student-entry small,
+:root[data-theme="dark"] #teacher-view .entry-count{color:#a6bad3}
+:root[data-theme="dark"] #teacher-view .teacher-list,
+:root[data-theme="dark"] #teacher-view .student-detail{background:#151f31;color:#e5edf9}
+:root[data-theme="dark"] #teacher-view .student-entry{color:#e5edf9}
+:root[data-theme="dark"] #teacher-view .student-entry:hover,
+:root[data-theme="dark"] #teacher-view .student-entry.selected{
+  background:#243854;border-color:#5472a2;
+}
+:root[data-theme="dark"] #teacher-view .student-detail h4{color:#a3b9d8}
+:root[data-theme="dark"] #teacher-view .student-detail .chip{background:#273c5c;color:#bed3f5}
+:root[data-theme="dark"] #teacher-view .log-entry{border-color:#2c3c54}
+:root[data-theme="dark"] #teacher-view .log-entry code{color:#d4e4f8}
+:root[data-theme="dark"] #teacher-view .log-entry small{color:#9eb3cd}
+:root[data-theme="dark"] #teacher-view .log-entry.error{border-left-color:#e0818a}
+:root[data-theme="dark"] #teacher-view .log-entry.error small{color:#ffabb5}
+:root[data-theme="dark"] #teacher-view .student-detail details summary,
+:root[data-theme="dark"] #teacher-view .student-detail details pre{color:#c3d6f5!important}
+
+/* Student's database inside teacher's read-only full-screen viewer. */
+:root[data-theme="dark"] .tl-viewer{
+  background:#0d1423;color:#e5edf9;
+}
+:root[data-theme="dark"] .tl-viewer-heading strong{color:#e5edf9}
+:root[data-theme="dark"] .tl-viewer-heading span{color:#a5b7cd}
+:root[data-theme="dark"] .tl-readonly-indicator{background:#1a3b38;color:#8ee4c7}
+:root[data-theme="dark"] .tl-viewer-grid{
+  background:#151f31;border-color:#2c3c54;box-shadow:none;
+}
+:root[data-theme="dark"] .tl-schema,
+:root[data-theme="dark"] .tl-preview,
+:root[data-theme="dark"] .tl-center{background:#151f31;border-color:#2c3c54}
+:root[data-theme="dark"] .tl-pane-title{
+  background:#1b2940;border-color:#2c3c54;color:#e5edf9;
+}
+:root[data-theme="dark"] .tl-pane-title span{color:#a4b4cd}
+:root[data-theme="dark"] .tl-count{background:#293e64;color:#c6d8ff!important}
+:root[data-theme="dark"] .tl-schema-table>button{color:#d9e7fa}
+:root[data-theme="dark"] .tl-schema-table>button:hover,
+:root[data-theme="dark"] .tl-schema-table>button.tl-selected{background:#263f61;color:#c9defe}
+:root[data-theme="dark"] .tl-schema-table ul{border-color:#304057}
+:root[data-theme="dark"] .tl-schema-table li{color:#a9bdd7}
+:root[data-theme="dark"] .tl-schema-table li .tl-pk{color:#e5bb6f}
+:root[data-theme="dark"] .tl-schema-table li small{color:#8cb9fc}
+:root[data-theme="dark"] .tl-draft-panel{border-color:#2c3c54}
+:root[data-theme="dark"] .tl-sql-draft{background:#101a2b;color:#e3edff}
+:root[data-theme="dark"] .tl-preview-card{background:#182439;border-color:#34445c}
+:root[data-theme="dark"] .tl-card-top{background:#1e2d45;border-color:#34445c}
+:root[data-theme="dark"] .tl-card-top strong{color:#e5edf9}
+:root[data-theme="dark"] .tl-card-top button{background:#233856;border-color:#425978;color:#c2d8fa}
+:root[data-theme="dark"] .tl-card-top button:hover{background:#30496a}
+:root[data-theme="dark"] .tl-table-scroll th{
+  background:#243854;color:#d6e5fa;border-color:#344760;
+}
+:root[data-theme="dark"] .tl-table-scroll td{color:#cfdef0;border-color:#304159}
+:root[data-theme="dark"] .tl-table-scroll tr:nth-child(even){background:#1b2a40}
+:root[data-theme="dark"] .tl-empty,
+:root[data-theme="dark"] .tl-table-note{color:#a1b3c9}
+:root[data-theme="dark"] .tl-error{color:#ff9daf}
+
+/* Authentication page — honor the selected light mode instead of forcing dark. */
+:root[data-theme="light"] body:has(#auth:not(.hidden)){
+  --bg:#f4f7fb;--surface:#fff;--surface2:#eef3f9;
+  --border:#dbe3ee;--text:#253951;--muted:#6d7f98;
+  background:#f4f7fb;color:#253951;
+}
+:root[data-theme="light"] .auth-intro{
+  background:radial-gradient(circle at 75% 65%,#a7c7fd55,transparent 45%),linear-gradient(145deg,#e9f0ff,#f8fbff 65%,#edf1ff);
+  color:#263952;
+}
+:root[data-theme="light"] .auth-intro h1{color:#1f3151}
+:root[data-theme="light"] .auth-intro .logo,
+:root[data-theme="light"] .auth-intro .logo span{color:#253951}
+:root[data-theme="light"] .auth-card{background:#fff;color:#263952}
+:root[data-theme="light"] .auth-card h2{color:#253951}
+:root[data-theme="light"] .auth-card label{color:#425774}
+:root[data-theme="light"] .auth-card input{
+  background:#f8fbff;border-color:#cddae9;color:#253951;
+}
+:root[data-theme="light"] .auth-card input::placeholder{color:#8192a9}
+:root[data-theme="light"] .auth-card .text-button{color:#50627e}
+:root[data-theme="light"] .auth-card .text-button strong{color:#315fc2}
+:root[data-theme="light"] .auth-card .auth-footnote{color:#70829b}
+:root[data-theme="light"] .auth-intro .auth-features span{color:#345779}
+:root[data-theme="light"] .auth-intro .auth-ornament{color:#41628a}
+:root[data-theme="dark"] .auth-card .theme-toggle{background:#1b2a41}
+
+/* Scrollbars inherit the chosen palette instead of a bright gutter. */
+:root[data-theme="dark"] *{scrollbar-color:#405574 #172438}
+@media(max-width:620px){
+  .theme-actions{gap:6px}
+  .theme-toggle{padding:7px 9px;min-width:36px}
+  #shell .theme-actions .theme-toggle [data-theme-label]{display:none}
+}
