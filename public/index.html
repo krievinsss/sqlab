@@ -7,7 +7,8 @@
   <title>SQL Lab — Tava datubāzu laboratorija</title>
   <meta name="description" content="PostgreSQL mācību laboratorija ar personīgām, droši nodalītām datubāzu darba vidēm." />
   <link rel="stylesheet" href="/style.css" />
-  <link rel="stylesheet" href="/workbench.css?v=5" />
+  <link rel="stylesheet" href="/workbench.css?v=6" />
+  <link rel="stylesheet" href="/teacher-viewer.css?v=1" />
 </head>
 <body>
   <div id="toast" role="status" aria-live="polite"></div>
@@ -58,7 +59,8 @@
       <div id="teacher-view" class="teacher-view hidden"><div class="notice info" id="teacher-pg-status"><strong>PostgreSQL laboratorija:</strong> <span id="teacher-pg-message">Pārbaudi laboratorijas savienojumu pirms darba ar visu klasi.</span> <button id="teacher-pg-check" class="btn tiny outline" type="button">Pārbaudīt pieslēgumu</button></div><header class="workspace-header"><div><span class="eyebrow">SKOLOTĀJA PANELIS</span><h1>Grupas <span class="h1-muted">pārskats</span></h1><p>Skolēnu darba vides un pēdējie SQL vaicājumi.</p></div><button class="btn outline" id="teacher-refresh">↻ Atjaunot</button></header><div class="stats-row" id="stats-row"></div><div class="teacher-grid"><section class="panel"><div class="panel-header"><strong>Skolēni</strong><span class="panel-sub">Atlasiet skolēnu detalizētai informācijai</span></div><div id="student-list" class="teacher-list"></div></section><section class="panel"><div class="panel-header"><strong>Skolēna aktivitāte</strong></div><div id="student-detail" class="student-detail"><div class="empty-results"><h3>Izvēlies skolēnu</h3><p>Apskati viņa darba vides un SQL pieprasījumus.</p></div></div></section></div></div>
     </main>
   </div>
-    <script type="module" src="/app.js?v=5"></script>
-  <script type="module" src="/workbench.js?v=5"></script>
+    <script type="module" src="/app.js?v=6"></script>
+  <script type="module" src="/workbench.js?v=6"></script>
+  <script type="module" src="/teacher-viewer.js?v=1"></script>
 </body>
 </html>

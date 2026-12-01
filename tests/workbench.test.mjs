@@ -14,7 +14,7 @@ test('existing workbench remains the only SQL editor',()=>{
   assert.doesNotMatch(page,/sql-wasm\.js/);
 });
 
-test('student inspection uses restricted PostgreSQL connections, read-only queries',()=>{
+test('student inspection uses restricted PostgreSQL connections and read-only queries',()=>{
   const api=read('api/index.js');
   const start=api.indexOf("if(action==='inspect'");
   const end=api.indexOf("if(action==='explore'",start);
@@ -22,9 +22,12 @@ test('student inspection uses restricted PostgreSQL connections, read-only queri
   const inspect=api.slice(start,end);
   assert.match(inspect,/auth\(req\)/);
   assert.match(inspect,/ws\?\.provisioned/);
-  assert.match(inspect,/available\.includes\(table\)/);
-  assert.match(inspect,/SELECT \* FROM/);
-  assert.match(inspect,/is_primary/);
+  assert.match(inspect,/inspectPg\(u\.id/);
+  const helper=api.slice(api.indexOf('async function inspectPg(uid,'),api.indexOf('export default'));
+  assert.match(helper,/available\.includes\(table\)/);
+  assert.match(helper,/SELECT \* FROM/);
+  assert.match(helper,/is_primary/);
+  assert.match(api,/BEGIN TRANSACTION READ ONLY/);
   assert.doesNotMatch(inspect,/metaPool\.query|DELETE FROM|DROP TABLE|INSERT INTO|UPDATE /);
 });
 

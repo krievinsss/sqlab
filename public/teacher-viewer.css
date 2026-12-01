@@ -1,0 +1,71 @@
+/* Teacher's safe, read-only snapshot of a pupil's PostgreSQL workspace. */
+body.tl-viewer-open{overflow:hidden}
+.tl-viewer{position:fixed;inset:0;z-index:5000;background:#f4f7fb;color:#253951;font-family:'DM Sans',system-ui,sans-serif}
+.tl-viewer.hidden{display:none!important}
+.tl-viewer *{box-sizing:border-box}
+.tl-viewer-shell{height:100dvh;display:flex;flex-direction:column;padding:10px clamp(8px,1.3vw,20px)}
+.tl-viewer-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 8px 15px;min-height:65px}
+.tl-viewer-heading{min-width:0;display:flex;flex-direction:column;gap:3px}
+.tl-viewer-heading strong{font-size:17px;font-weight:800;line-height:1.2;color:#263952;overflow-wrap:anywhere}
+.tl-viewer-heading span{font-size:11px;color:#71849d}
+.tl-viewer-controls{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.tl-viewer-controls .btn{font-size:12px;padding:8px 12px}
+.tl-readonly-indicator{font-size:10px;letter-spacing:.07em;color:#3b856d;background:#e8f7f1;border-radius:20px;padding:7px 10px;font-weight:800;white-space:nowrap}
+.tl-viewer-grid{display:grid;grid-template-columns:minmax(200px,235px) minmax(0,1.85fr) minmax(260px,1fr);flex:1;min-height:0;min-width:0;border:1px solid #dbe3ee;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 6px 26px #2539570c}
+.tl-schema,.tl-preview{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:#fff}
+.tl-schema{border-right:1px solid #dbe3ee}
+.tl-preview{border-left:1px solid #dbe3ee}
+.tl-pane-title{min-height:48px;height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;border-bottom:1px solid #dce5ef;background:#f9fbff;color:#2c4363;flex-shrink:0;font-size:12px}
+.tl-pane-title strong{font-weight:800}
+.tl-pane-title span{font-size:10px;color:#7a8aa0}
+.tl-count{padding:3px 8px;border-radius:20px;color:#3661ac!important;background:#e9f0ff;font-weight:800}
+.tl-schema-list{flex:1;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;padding:10px 9px}
+.tl-schema-table{margin-bottom:4px}
+.tl-schema-table>button{display:flex;width:100%;align-items:center;gap:9px;min-height:40px;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:#344768;font-weight:800;text-align:left;overflow-wrap:anywhere}
+.tl-schema-table>button:hover,.tl-schema-table>button.tl-selected{background:#eaf2ff;color:#1754cc}
+.tl-schema-table ul{list-style:none;padding:0 4px 8px 23px;margin:0 0 7px;border-bottom:1px solid #edf1f7}
+.tl-schema-table li{display:flex;align-items:center;gap:6px;min-width:0;padding:4px 0;color:#627891;font-size:11px}
+.tl-schema-table li .tl-pk{flex:none;color:#b78427}
+.tl-col-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-schema-table li small{margin-left:auto;font-size:10px;color:#4779c7;white-space:nowrap;max-width:47%;text-overflow:ellipsis;overflow:hidden}
+.tl-center{display:flex;flex-direction:column;min-width:0;min-height:0;background:#fff}
+.tl-panel{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.tl-draft-panel{flex:1 1 56%;border-bottom:1px solid #dbe3ee}
+.tl-result-panel{flex:1 1 44%}
+.tl-sql-draft{flex:1;min-height:0;margin:0;padding:17px 18px;font:12px/1.65 'JetBrains Mono',ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;overflow:auto;background:#fbfcff;color:#294567;tab-size:2}
+.tl-result-scroll{flex:1;min-width:0;min-height:0;overflow:auto}
+.tl-preview-cards{flex:1;min-height:0;overflow:auto;padding:12px}
+.tl-preview-card{margin-bottom:12px;border:1px solid #e1e8f2;border-radius:10px;overflow:hidden;background:#fff}
+.tl-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 11px;background:#f9fbff;border-bottom:1px solid #e3eaf3}
+.tl-card-top strong{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.tl-card-top button{border:1px solid #dbe4f1;background:#fff;color:#4570b9;border-radius:7px;font-size:11px;padding:5px 9px;flex-shrink:0}
+.tl-card-top button:hover{background:#edf4ff}
+.tl-table-scroll{max-width:100%;overflow-x:auto;overflow-y:hidden}
+.tl-table-scroll table{border-collapse:collapse;min-width:100%;font-size:11px}
+.tl-table-scroll th{padding:9px 10px;background:#f2f6fc;color:#476087;text-align:left;border-bottom:1px solid #dfe7f1;font-weight:800;white-space:nowrap}
+.tl-table-scroll td{padding:8px 10px;color:#526781;border-bottom:1px solid #edf1f7;white-space:nowrap;max-width:235px;overflow:hidden;text-overflow:ellipsis}
+.tl-table-scroll tr:nth-child(even){background:#fafcff}
+.tl-empty{padding:18px 13px;color:#8191a6;font-size:12px;line-height:1.6}
+.tl-error{color:#bd4d65}
+.tl-table-note{padding:9px 11px;color:#8495ad;font-size:10px}
+.teacher-student-actions{margin-top:14px}
+.teacher-student-actions .btn{font-size:12px;white-space:normal;text-align:center}
+@media(max-width:1100px){
+  .tl-viewer-grid{grid-template-columns:200px minmax(0,1fr)}
+  .tl-preview{grid-column:1/-1;border-left:0;border-top:1px solid #dbe3ee;max-height:300px}
+  .tl-preview-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .tl-preview-card{margin:0}
+}
+@media(max-width:720px){
+  .tl-viewer-shell{padding:6px}
+  .tl-viewer-bar{flex-wrap:wrap;gap:8px;padding-bottom:10px}
+  .tl-viewer-heading strong{font-size:14px}
+  .tl-readonly-indicator{display:none}
+  .tl-viewer-controls .btn{font-size:11px;padding:7px 9px}
+  .tl-viewer-grid{display:flex;flex-direction:column;overflow:auto}
+  .tl-schema{min-height:210px;max-height:40dvh;flex:none;border-right:0;border-bottom:1px solid #dbe3ee}
+  .tl-center{min-height:550px;flex:none}
+  .tl-preview{min-height:250px;max-height:none;flex:none}
+  .tl-preview-cards{display:block}
+  .tl-preview-card{margin-bottom:12px}
+}

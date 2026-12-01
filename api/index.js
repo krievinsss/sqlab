@@ -123,8 +123,51 @@ async function runPg(uid,query) {
     return {command:last?.command||'',rowCount:last?.rowCount??rows.length,columns:(last?.fields||[]).map(f=>f.name),rows:rows.slice(0,150),truncated:rows.length>150,statements:Array.isArray(result)?result.length:1};
   } finally {await c.end();}
 }
+// Inspection always runs inside a read-only transaction as the student's
+// restricted PostgreSQL role. Teachers never receive SQL execution privileges.
+async function inspectPgQuery(uid,query){
+  const c=new Client({connectionString:pgPersonalUrl(uid),connectionTimeoutMillis:5500,query_timeout:7500,statement_timeout:5000});
+  await c.connect();
+  try{
+    await c.query('BEGIN TRANSACTION READ ONLY');
+    const result=await c.query(query);
+    return {columns:(result.fields||[]).map(f=>f.name),rows:result.rows||[]};
+  }finally{
+    await c.query('ROLLBACK').catch(()=>{});
+    await c.end().catch(()=>{});
+  }
+}
 async function explorePg(uid){
-  return (await runPg(uid, "SELECT table_name FROM information_schema.tables WHERE table_schema=current_schema() AND table_type='BASE TABLE' ORDER BY table_name LIMIT 100")).rows.map(row=>row.table_name);
+  return (await inspectPgQuery(uid, "SELECT table_name FROM information_schema.tables WHERE table_schema=current_schema() AND table_type='BASE TABLE' ORDER BY table_name LIMIT 100")).rows.map(row=>row.table_name);
+}
+// Shared, tightly scoped table introspection for students and teachers.
+// No arbitrary SQL is accepted here; table names are checked against the
+// student's schema and identifiers are quoted before querying.
+async function inspectPg(uid,table='',limit=8){
+  if(table){
+    ensure(table.length<=128,'Nederīgs tabulas nosaukums.');
+    const available=await explorePg(uid);
+    ensure(available.includes(table),'Tabula neeksistē šajā darba vidē.',404);
+    const safeName='"'+table.replaceAll('"','""')+'"';
+    return inspectPgQuery(uid,'SELECT * FROM '+safeName+' LIMIT '+(limit===50?50:8));
+  }
+  const query=`SELECT c.table_name, c.column_name AS name, c.data_type AS type, c.is_nullable,
+        EXISTS (
+          SELECT 1 FROM pg_catalog.pg_constraint pk
+          JOIN pg_catalog.pg_class tbl ON tbl.oid=pk.conrelid
+          JOIN pg_catalog.pg_namespace ns ON ns.oid=tbl.relnamespace
+          JOIN pg_catalog.pg_attribute att ON att.attrelid=tbl.oid
+          WHERE pk.contype='p'
+            AND ns.nspname=c.table_schema
+            AND tbl.relname=c.table_name
+            AND att.attname=c.column_name
+            AND att.attnum=ANY(pk.conkey)
+        ) AS is_primary
+        FROM information_schema.columns c
+        WHERE c.table_schema=current_schema()
+        ORDER BY c.table_name,c.ordinal_position LIMIT 150`;
+  const result=await inspectPgQuery(uid,query);
+  return {schema:result.rows};
 }
 export default async function handler(req,res) {
   res.setHeader('Cache-Control','no-store, max-age=0');res.setHeader('X-Content-Type-Options','nosniff');
@@ -223,37 +266,12 @@ export default async function handler(req,res) {
       return json(res,200,{ok:true,...result,elapsedMs:Date.now()-start});
     }
     if(action==='inspect'&&req.method==='GET'){
-      // Read-only per-student metadata and table preview. No admin credentials, no SQL history pollution.
       const u=await auth(req),engine=String(req.query.engine||'');verifyEngine(engine);
       ensure(configured(engine),'Šai DBVS nav pieslēgts serveris.',503);
       const ws=await userWorkspace(u.id,engine);
       ensure(ws?.provisioned,'Vispirms izveido savu personīgo datubāzi.',409);
-      const table=String(req.query.table||'');
-      if(table){
-        ensure(table.length<=128,'Nederīgs tabulas nosaukums.');
-        const available=await explorePg(u.id);
-        ensure(available.includes(table),'Tabula neeksistē tavā darba vidē.',404);
-        const safeName='"'+table.replaceAll('"','""')+'"';
-        const result=await runPg(u.id,'SELECT * FROM '+safeName+' LIMIT 8');
-        return json(res,200,{columns:result.columns,rows:result.rows});
-      }
-      const query=`SELECT c.table_name, c.column_name AS name, c.data_type AS type, c.is_nullable,
-        EXISTS (
-          SELECT 1 FROM pg_catalog.pg_constraint pk
-          JOIN pg_catalog.pg_class tbl ON tbl.oid=pk.conrelid
-          JOIN pg_catalog.pg_namespace ns ON ns.oid=tbl.relnamespace
-          JOIN pg_catalog.pg_attribute att ON att.attrelid=tbl.oid
-          WHERE pk.contype='p'
-            AND ns.nspname=c.table_schema
-            AND tbl.relname=c.table_name
-            AND att.attname=c.column_name
-            AND att.attnum=ANY(pk.conkey)
-        ) AS is_primary
-        FROM information_schema.columns c
-        WHERE c.table_schema=current_schema()
-        ORDER BY c.table_name,c.ordinal_position LIMIT 150`;
-      const result=await runPg(u.id,query);
-      return json(res,200,{schema:result.rows});
+      const result=await inspectPg(u.id,String(req.query.table||''),8);
+      return json(res,200,result);
     }
     if(action==='explore'&&req.method==='GET'){
       const u=await auth(req),engine=String(req.query.engine||'');verifyEngine(engine);
@@ -275,6 +293,18 @@ export default async function handler(req,res) {
       const {rows:workspaces}=await db('SELECT engine,provisioned,draft_sql,updated_at FROM lab_workspaces WHERE user_id=$1 ORDER BY engine',[uid]);
       const {rows:logs}=await db('SELECT engine,statement_preview,success,duration_ms,error_summary,created_at FROM lab_queries WHERE user_id=$1 ORDER BY created_at DESC LIMIT 80',[uid]);
       return json(res,200,{student:students[0],workspaces,logs});
+    }
+    if(action==='teacher-inspect'&&req.method==='GET'){
+      await auth(req,true);
+      const uid=String(req.query.uid||'');
+      ensure(/^[0-9a-f-]{36}$/.test(uid),'Nederīgs skolēns.');
+      ensure(configured('postgres'),'PostgreSQL laboratorija nav pieslēgta.',503);
+      const {rows:students}=await db('SELECT id FROM lab_users WHERE id=$1',[uid]);
+      ensure(students.length===1,'Skolēns nav atrasts.',404);
+      const ws=await userWorkspace(uid,'postgres');
+      ensure(ws?.provisioned,'Skolēna PostgreSQL darba vide vēl nav izveidota.',409);
+      const result=await inspectPg(uid,String(req.query.table||''),50);
+      return json(res,200,result);
     }
     return json(res,404,{error:'Darbība nav atrasta.'});
   } catch(err){
